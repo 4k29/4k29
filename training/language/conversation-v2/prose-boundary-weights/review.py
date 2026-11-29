@@ -4,6 +4,18 @@ import sys
 from weights import ROOT,OLD,BASE,PIECES,load,save
 
 def rows(name):
+    if name=='A-985':
+        depth=BASE/'prose-depth'
+        development=BASE/'prose-development'
+        rows=load(depth/'A-985-eval.json.gz')['rows']
+        extra=load(depth/'A-985-extra.json')['scores']
+        for r in rows:
+            if r['panel']=='independent':r['panel']='depth24'
+            if r['id'] in extra:
+                score=extra[r['id']]
+                r.update({k:score[k] for k in ('gold','ref','first')})
+                for i,v in score['self_logp'].items():r['steps'][int(i)]['ref']=v
+        return rows+load(development/'monitor-985.json.gz')['rows']+load(development/'holdout-985.json.gz')['rows']+load(OLD/'holdout-start.json.gz')['rows']
     if name in {'A-1471','A-1959','A-2935'}:
         key='B-'+name.split('-',1)[1]
         rs=load(OLD/f'{key}.json.gz')['rows']

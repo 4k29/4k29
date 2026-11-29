@@ -87,13 +87,16 @@ def main():
     successes={k for k,v in base_ratings.items() if v['caption']}
     history21={f'stair:{n}' for n in (709013,164607,780709,54096,363439,468221,705596,808794,269737,728815,314944,
                     822181,287488,372931,90795,293007,322805,401499,526115,346709,337807)}
+    previous=load(BASE/'prose-development/REVIEW.json')
+    starting=previous['A-985'] | previous['holdout-985'] | orig['holdout-start']
     places={}
     aggregate_by_state={}
-    for label in ['A-1471','A-1959','A-2935','B-1959','C-1959','B-2935','C-2935','heldout-start','heldout-A','heldout-B','heldout-C']:
+    for label in ['A-985','A-1471','A-1959','A-2935','B-1959','C-1959','B-2935','C-2935','heldout-start','heldout-A','heldout-B','heldout-C']:
         panel=collections.defaultdict(list)
         rs=rows(label)
         rr=ratings.get(label,{})
-        if label.startswith('A-'):
+        if label=='A-985':rr=starting
+        elif label.startswith('A-'):
             rr=orig[label.replace('A-','B-')] | (orig['holdout-B'] if label=='A-2935' else {}) | rr
         for row in rs:
             assert row['panel']=='train' or row['id'] in rr,(label,row['id'])
@@ -146,11 +149,11 @@ def main():
         table.append(f"|{n}|{v['nll']:.5f}|{v['one']}／{v['two']}|{v['only_blank']}/{v['n']}|{v['harmful']}/{v['n']}|{v['ascii']:.2%}|{v['lf']:.2%}|{v['digits']:.2%}|{v['proper_end']}|")
     table.extend(['','|回帰状態|固定18 NLL|追加7 NLL|旧24 NLL|旧34 NLL|旧31 NLL|caption|開始17保持|短文本文NLL|',
               '|---|---:|---:|---:|---:|---:|---:|---:|---:|'])
-    for key in list(aggregate_by_state)[:7]:
+    for key in list(aggregate_by_state)[:8]:
         r=aggregate_by_state[key]
         vals=[f"{r[k]['nll']:.5f}" if k in r else '—' for k in ('fixed','extra','depth24','independent','ratio-heldout')]
         c=r['caption']
-        ss=short.get(key,short.get(key.split('-')[0]) if key.endswith('2935') else None)
+        ss=short['start'] if key=='A-985' else short.get(key,short.get(key.split('-')[0]) if key.endswith('2935') else None)
         table.append(f"|{key}|"+'|'.join(vals)+f"|{c['caption']}/32|{c['kept17']}/17|"+(f"{ss:.5f}" if ss is not None else '—')+'|')
     (ROOT/'TABLES.md').write_text('\n'.join(table)+'\n')
 
