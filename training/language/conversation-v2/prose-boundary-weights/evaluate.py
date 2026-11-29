@@ -58,20 +58,11 @@ def main():
             'C-1959':ROOT/'artifacts/C-1959','C':ROOT/'artifacts/C-2935'}
     assert all((p/'checkpoint.json').is_file() for p in models.values() if p)
     old_cases=[r for r in load(OLD/'DEV.json') if r['panel']=='ratio-heldout']
-    snapshot=ROOT/'rolling'/'1471'
-    if (snapshot/'rolling.pt').exists():
-        state=load_state(snapshot)
-        assert state['cursor']==1471
-        model,_=ratio['restore']('A',state)
-        write_evaluation(model,old_cases,'A-1471-extra')
-        save(ROOT/'probes-A-1471.json',dict(histories=probes(model,histories),short=monitor(model)))
     for label,path in models.items():
         model=model_at(path)
         dest=ROOT/f'probes-{label}.json'
         if not dest.exists():
             save(dest,dict(histories=probes(model,histories),short=monitor(model)))
-        if label=='A-1959' and not (ROOT/'A-1959-extra.json.gz').exists():
-            write_evaluation(model,old_cases,'A-1959-extra')
 
         if '-' not in label:
             binary=ROOT/f'heldout-{label}.json.gz'
@@ -83,5 +74,16 @@ def main():
                 tmp.write_bytes(gzip.compress(json.dumps(result,ensure_ascii=False,allow_nan=False).encode(),mtime=0))
                 tmp.replace(binary)
         print('evaluated',label,flush=True)
+    if (ROOT/'rolling'/'supplemental-running').exists():return
+    snapshot=ROOT/'rolling'/'1471'
+    if (snapshot/'rolling.pt').exists() and not (ROOT/'A-1471-extra.json.gz').exists():
+        state=load_state(snapshot)
+        assert state['cursor']==1471
+        model,_=ratio['restore']('A',state)
+        write_evaluation(model,old_cases,'A-1471-extra')
+        save(ROOT/'probes-A-1471.json',dict(histories=probes(model,histories),short=monitor(model)))
+    if not (ROOT/'A-1959-extra.json.gz').exists():
+        write_evaluation(model_at(models['A-1959']),old_cases,'A-1959-extra')
+
 
 if __name__=='__main__':main()
