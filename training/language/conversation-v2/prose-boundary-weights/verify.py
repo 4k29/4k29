@@ -63,6 +63,11 @@ def verify(collect_witness=False):
     a_state,a_digest=archived(OLD/'artifacts/B-2935',2935)
     assert a_state['ledger']==a
     assert a_state['schedule_sha']==plan['inputs']['../prose-ratio/SCHEDULE.json.gz']
+    m,o,initial=ratio['start']()
+    assert initial['optimizer_step']==985
+    assert ratio['digest'](m,o)==load(OLD/'BENCHMARK.json')['start_digest']
+    del m,o,initial
+
     shared=log(ROOT/'shared-LEDGER.jsonl')
     first=min(map(int,blocks))
     assert len(shared)==first-986
@@ -86,12 +91,21 @@ def verify(collect_witness=False):
         for point in (1959,2935):
             s,digests[f'{arm}-{point}']=archived(ROOT/'artifacts'/f'{arm}-{point}',point)
             assert s['ledger']==entries[:point-first+1] and s['plan_sha']==sha(ROOT/'PLAN.json')
+            if point==2935:
+                assert s['config']==a_state['config']
+                assert s['optimizer']['param_groups']==a_state['optimizer']['param_groups']
+                assert torch.equal(s['torch_rng'],a_state['torch_rng'])
+
     assert load(ROOT/'PREFLIGHT.json')['unit_weight_match']
     assert load(ROOT/'PROVENANCE.json')['windows_verified']==sum(len(x['rows']) for x in schedule)
     dev={r['id']:r for r in load(ROOT/'DEV.json')}
     reg={r['id']:r for r in load(OLD/'DEV.json')+load(BASE/'prose-development/MONITOR.json')}
     evaluations={**{f'heldout-{n}':dev for n in ('start','A','B','C')},
                  **{f'{n}-{p}':reg for n in 'BC' for p in (1959,2935)}}
+    for step in (1471,1959):
+        label=f'A-{step}-extra'
+        if (ROOT/f'{label}.json.gz').exists():evaluations[label]={k:r for k,r in reg.items() if r['panel']=='ratio-heldout'}
+
     for name,expected in evaluations.items():
         rows=load(ROOT/f'{name}.json.gz')['rows']
         assert {r['id'] for r in rows}==expected.keys() and len(rows)==len(expected)

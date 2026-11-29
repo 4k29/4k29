@@ -4,6 +4,12 @@ import json
 from train_weights import ROOT,BASE,OLD,ratio,torch,config,load_state,old_evaluate
 from weights import load,save,PIECES,WS
 
+def write_evaluation(model,cases,label):
+    # The inherited evaluator is wrapped by torch.inference_mode; an absolute
+    # label keeps the output in the child study without changing the evaluator.
+    old_evaluate(model,cases,str(ROOT/label))
+
+
 @torch.inference_mode()
 def probes(model, rows):
     model.eval()
@@ -57,7 +63,7 @@ def main():
         state=load_state(snapshot)
         assert state['cursor']==1471
         model,_=ratio['restore']('A',state)
-        old_evaluate(model,old_cases,'A-1471-extra')
+        write_evaluation(model,old_cases,'A-1471-extra')
         save(ROOT/'probes-A-1471.json',dict(histories=probes(model,histories),short=monitor(model)))
     for label,path in models.items():
         model=model_at(path)
@@ -65,11 +71,11 @@ def main():
         if not dest.exists():
             save(dest,dict(histories=probes(model,histories),short=monitor(model)))
         if label=='A-1959' and not (ROOT/'A-1959-extra.json.gz').exists():
-            old_evaluate(model,old_cases,'A-1959-extra')
+            write_evaluation(model,old_cases,'A-1959-extra')
 
         if '-' not in label:
             binary=ROOT/f'heldout-{label}.json.gz'
-            if not binary.exists():old_evaluate(model,independent,f'heldout-{label}')
+            if not binary.exists():write_evaluation(model,independent,f'heldout-{label}')
             result=load(binary)
             if 'reference_boundary' not in result:
                 result['reference_boundary']=boundary(model,independent)

@@ -28,8 +28,8 @@ def details(row,reviews):
     rates=reviews.get(row['id'],{})
     return dict(id=row['id'],panel=row['panel'],body_nll=avg(nll),body_positions=len(nll),reason=rates.get('reason'),
         one=bool(rates.get('one')),two=bool(rates.get('two')),topic=bool(rates.get('topic')),
-        caption=bool(rates.get('caption')),harmful=bool(rates.get('harmful')),drift=bool(rates.get('drift')),
-        proper_end=bool(rates.get('proper_end')),stop=row['stop'],first=row['first'],repeat=row['repeat'],
+        caption=bool(rates.get('caption')),harmful=bool(rates.get('harmful')),drift=bool(rates.get('drift',rates.get('off_topic'))),
+        proper_end=bool(rates.get('proper_end',rates.get('natural_end'))),stop=row['stop'],first=row['first'],repeat=row['repeat'],
         ascii=seq.count(38),lf=seq.count(16),digits=sum(54<=t<=63 for t in seq),signs=sum(t in PUNCT for t in seq),
         only_blank=bool(row['text']) and not row['text'].strip(),tokens=len(seq),empty=row['text']=='',
         runs={k:run_start(seq,v) for k,v in [('ascii',{38}),('lf',{16}),('mixed',{38,16})]},
@@ -118,7 +118,26 @@ def main():
         for r in probe['histories']:
             categories[r['id'].split(':')[-1]].append(r)
         fixed[name]={k:{m:avg(r[m] for r in s) for m in ('ASCII','lf','whitespace','body','eos','entropy')} for k,s in categories.items()}
-    save(ROOT/'RESULTS.json',dict(states=aggregate_by_state,matched=matched,probes=fixed,short_body=short))
+    def ledger(path):
+        return [json.loads(s) for s in path.read_text().splitlines()]
+    shared=ledger(ROOT/'shared-LEDGER.jsonl')
+    run={'A':ledger(OLD/'LEDGER.jsonl')}
+    run.update({n:shared+ledger(ROOT/f'{n}-LEDGER.jsonl') for n in 'BC'})
+    opt={}
+    for arm,log in run.items():
+        out={}
+        for k in (1471,1959,2935):
+            selection=[r for r in log if r['step']<=k]
+            total=sum(r['targets'] for r in selection)
+            seconds=math.fsum(r['wall'] for r in selection)
+            out[str(k)]=dict(n=total,steps=len(selection),weighted_ce=math.fsum(r['loss']*r['targets'] for r in selection)/total,
+                ordinary_ce=math.fsum(r.get('unweighted',r['loss'])*r['targets'] for r in selection)/total,
+                moved=math.fsum(r.get('moved',0.) for r in selection),gradient_mean=avg(r['norm'] for r in selection),
+                clips=sum(r['clip'] for r in selection),update_path=math.fsum(r['delta'] for r in selection),
+                wall=seconds,cpu=math.fsum(r['cpu'] for r in selection),teachers_per_sec=total/seconds,
+                rss_KiB=max(r['rss_KiB'] for r in selection))
+        opt[arm]=out
+    save(ROOT/'RESULTS.json',dict(states=aggregate_by_state,matched=matched,probes=fixed,short_body=short,optimizer=opt))
     save(ROOT/'CASES.json',places)
     table=['|状態|独立本文NLL|一文／二文|空白・LFのみ|有害反復|ASCII空白|LF|数字|自然な終端|',
            '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
