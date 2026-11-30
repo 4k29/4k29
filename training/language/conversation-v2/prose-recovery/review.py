@@ -43,6 +43,7 @@ def automatic(row):
     if row['text'] is None:return 'v'
     if not row['text'].strip():
         return 'r' if len(row['generated'])>=8 else 'e'
+    if row['id'].startswith('recovery:'):return None
     # A whole continuation made of discourse connectives has no new subject,
     # action, or fact. Apply only to full-string matches with repeated words.
     pieces=(r'このような場合|このような場|この場合|このため|そのため|その後ろ|その後|この時代|'
@@ -127,8 +128,13 @@ def classifications():
         ans=cache.get(k) or dict(flags=automatic(row),provenance='deterministic empty/format-only/invalid/connective-only check')
         assert ans['flags'] is not None,(name,k)
         flags=ans['flags']
+        case_extra={}
+        if fixed:
+            first=row['first_nonformat']
+            case_extra['post_nonformat_4gram']=(ratio['old']['repeated_gram'](row['generated'][first:])
+                                               if first is not None else None)
         out.setdefault(name,{})[row['id']+(':'+row['condition'] if fixed else '')]=dict(
-            **ans,reason='。'.join(FLAGS[f] for f in flags),one=bool(set(flags)&{'s','t'}),
+            **ans,**case_extra,reason='。'.join(FLAGS[f] for f in flags),one=bool(set(flags)&{'s','t'}),
             two='t'in flags,topic=bool(set(flags)&{'k','s','t'}),caption='p'in flags,
             harmful='r'in flags,drift='x'in flags,
             proper_end=row['stop']=='EOS' and bool(set(flags)&{'s','t','p'}) and 'r'not in flags)

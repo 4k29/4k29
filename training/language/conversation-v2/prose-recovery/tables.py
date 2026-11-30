@@ -45,26 +45,26 @@ def main():
             count=item['counts']
             data.append([cond,state,n(item['nll']),n(item['collapsed_nll']),p(item['first_LF']),p(item['first_space']),
                          n(item['first_gold_prob']),f"{item['first_nonformat_count']}/{item['rows']}",
-                         n(item['first_nonformat_mean']),count['one'],count['harmful']])
+                         n(item['first_nonformat_mean']),count['one'],count['harmful'],count['post_nonformat_4gram']])
     sections.extend(['## 固定回復履歴の補助診断',
         '各セル8 family。LF16は学習に含めていない。位置圧縮は補助的な推論介入。本文候補への到達距離は到達した系列だけで、先頭tokenを0とする。自然な新規一文は全文を判定する。',
-        put(['履歴','状態','参照NLL','位置圧縮NLL','次LF','次空白','先頭参照token確率','書式外到達','到達位置平均','自然な一文','有害反復'],data)])
+        put(['履歴','状態','参照NLL','位置圧縮NLL','次LF','次空白','先頭参照token確率','書式外到達','到達位置平均','自然な一文','有害反復','書式外到達後の4-gram再出現'],data)])
     timeline=[f'start-{START}']+[f'{a}-{s}' for s in plan['evaluation_steps'][1:] for a in ('A','B')]
     data=[]
     groups=['fixed','extra','depth24','independent','ratio-heldout','weight-holdout','signal-holdout']
     for name in timeline:
         row=e[name]
         cap=row['caption']
-        data.append([name,*[n(row[x]['nll']) for x in groups],n(row['train']['nll']),
+        data.append([name,*[n(row[x]['nll']) for x in groups],n(row['prose_monitor']['nll']),n(row['short_monitor']['nll']),
                     cap['retained17'],cap['counts']['caption'],cap['retained18'],
                     sum(row[x]['counts']['one'] for x in groups),sum(row[x]['counts']['two'] for x in groups)])
     sections+=['## 回帰学習曲線',
-        put(['状態','固定18','追加7','旧24','旧34','旧31','旧36 #135','旧36 #136','TRAIN監視','caption旧17','caption全32','開始18の保持','自然一文','自然二文'],data)]
+        put(['状態','固定18','追加7','旧24','旧34','旧31','旧36 #135','旧36 #136','文章TRAIN監視','STAIR TRAIN監視','caption旧17','caption全32','開始18の保持','自然一文','自然二文'],data)]
     data=[]
     for arm,r in reports['optimizer'].items():
         data.append([arm,r['updates'],n(r['norm']),r['clip'],n(r['path']),r['nonpad'],n(r['cpu']),n(r['seconds']),r['max_rss_KiB']])
     sections+=['## 最適化',
         put(['条件','追加保持更新','平均grad norm','clip回数','更新L2経路長','非PAD入力','CPU秒','更新wall秒','最大RSS KiB'],data)]
-    (ROOT/'TABLES.md').write_text('\n\n'.join(sections)+'\n')
+    (ROOT/'TABLES.md').write_text('\n\n'.join(sections).rstrip()+'\n')
 
 if __name__=='__main__':main()

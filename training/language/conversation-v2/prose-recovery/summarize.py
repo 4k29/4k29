@@ -42,6 +42,7 @@ def aggregate(rows,judgments,fixed=False):
                        ('one','two','topic','caption','harmful','drift','proper_end')})
         counts['format_only']+=bool(seq) and not (set(seq)-SPACE-{2}) and bool(set(seq)&SPACE)
         counts['EOS']+=row['stop']=='EOS'
+        if fixed:counts['post_nonformat_4gram']+=bool(rating.get('post_nonformat_4gram'))
         counts['lf_run_max']=max(counts['lf_run_max'],max_run(seq,16))
         counts['space_run_max']=max(counts['space_run_max'],max_run(seq,38))
         nll.extend(-x for x in row.get('ref',row.get('logp',[])))
@@ -72,6 +73,11 @@ def main():
         reports[name]={group:aggregate(rs,cases[name],fixed_flag) for group,rs in groups.items()}
         if not fixed_flag:
             panels[name]=rows
+            if 'train' in groups:
+                for label,short in [('short_monitor',True),('prose_monitor',False)]:
+                    traces=[row for row in groups['train'] if row['id'].startswith('monitor:stair:')==short]
+                    reports[name][label]={'nll':-mean([x for row in traces for x in row['ref']]),
+                                          'rows':len(traces)}
     paired_panels={}
     heldout=['HELDOUT-start','HELDOUT-A','HELDOUT-B']
     terminal=plan['evaluation_steps'][-1]
@@ -98,6 +104,16 @@ def main():
             seconds=sum(r['seconds'] for r in ledger),cpu=sum(r['cpu'] for r in ledger),
             nonpad=sum(r['nonpad'] for r in ledger),max_rss_KiB=max(r['rss_KiB'] for r in ledger),
             delta_by_stage={str(s):sum(r['delta'] for r in ledger if r['step']<=s) for s in plan['evaluation_steps'][1:]})
+    ref_a={r['id']:r for r in panels['HELDOUT-A']}
+    ref_b={r['id']:r for r in panels['HELDOUT-B']}
+    family_deltas={}
+    for k,a in sorted(ref_a.items()):
+        b=ref_b[k]
+        assert a['gold']==b['gold']
+        family_deltas[k]=mean(a['ref'])-mean(b['ref'])
+    paired_panels['family_nll_delta_B_minus_A']=family_deltas
+    paired_panels['family_nll_B_improved']=sum(d<0 for d in family_deltas.values())
+    paired_panels['family_nll_B_worsened']=sum(d>0 for d in family_deltas.values())
     save(ROOT/'RESULTS.json',dict(evaluation=reports,paired=paired_panels,optimizer=params))
     print(json.dumps(dict(heldout={n:reports[n] for n in heldout},paired=paired_panels,optimizer=params),ensure_ascii=False,indent=2))
 
