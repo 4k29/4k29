@@ -129,6 +129,16 @@ def main():
         lens={k:avg(r['histories'][k]['length'] for r in rs) for k in histories}
         openings[name]=dict(openings={k:dict(nll=avg(vals),count=len(vals)) for k,vals in nll.items()},
                             context=histories,context_prefix_lengths=lens)
+    b={r['id']:r for r in load(ROOT/'DIAG-B.json')['opening']}
+    c={r['id']:r for r in load(ROOT/'DIAG-C.json')['opening']}
+    contrasts={}
+    for k in ('first_token','first1','first4','first8','rest','whole'):
+        d={}
+        for key in b:
+            assert b[key]['positions'][k]==c[key]['positions'][k]
+            ix=b[key]['positions'][k]
+            if ix:d[key]=avg(c[key]['nll'][i]-b[key]['nll'][i] for i in ix)
+        contrasts[k]=dict(C_minus_B=d,better=sum(x<0 for x in d.values()),worse=sum(x>0 for x in d.values()))
     def ledger(path):
         return [json.loads(s) for s in path.read_text().splitlines()]
     run={'A':ledger(OLD/'LEDGER.jsonl')}
@@ -147,7 +157,7 @@ def main():
                 wall=seconds,cpu=math.fsum(r['cpu'] for r in selection),teachers_per_sec=total/seconds,
                 rss_KiB=max(r['rss_KiB'] for r in selection))
         opt[arm]=out
-    save(ROOT/'RESULTS.json',dict(states=aggregate_by_state,matched=matched,probes=fixed,short_body=short,optimizer=opt,opening= openings))
+    save(ROOT/'RESULTS.json',dict(states=aggregate_by_state,matched=matched,probes=fixed,short_body=short,optimizer=opt,opening=openings,opening_paired=contrasts))
     save(ROOT/'CASES.json',places)
     table=['|状態|独立本文NLL|一文／二文|空白・LFのみ|有害反復|ASCII空白|LF|数字|自然な終端|',
            '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
