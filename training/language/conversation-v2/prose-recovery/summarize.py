@@ -82,8 +82,8 @@ def main():
     paired_panels['regression_all_stages']=dict(names=stages, paired=paired(
         [[r for r in panels[n] if r['panel'] not in {'caption','train'}] for n in stages]))
     # PR #132 A-985 17 captions, with PR #134's own 18 as a second baseline.
-    cap17={k for k,v in load(BASE/'prose-ratio/REVIEW.json')['B-2935'].items()
-           if v.get('caption')} - {'709013'}
+    cap17={k for k,v in load(BASE/'prose-depth/REVIEW.json')['A-985'].items()
+           if v.get('caption')}
     assert len(cap17)==17,cap17
     cap18={k for k,v in cases[f'start-{START}'].items() if v.get('caption')}
     for name,rows in panels.items():

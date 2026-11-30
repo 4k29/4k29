@@ -1,6 +1,7 @@
 """Blind the display, deduplicate exact case trajectories, and store individual judgments."""
 import hashlib
 import random
+import re
 from run import *
 
 FLAGS={
@@ -42,6 +43,18 @@ def automatic(row):
     if row['text'] is None:return 'v'
     if not row['text'].strip():
         return 'r' if len(row['generated'])>=8 else 'e'
+    # A whole continuation made of discourse connectives has no new subject,
+    # action, or fact. Apply only to full-string matches with repeated words.
+    pieces=(r'このような場合|このような場|この場合|このため|そのため|その後ろ|その後|この時代|'
+            r'ろうとしている|ろうことができる|うとしている|うことができる|ろうと|ろう|うと|う|この地域|この地|地域|中心|によって|による|の中|中には|'
+            r'には|において|おいて|おり|なって|いる|ある|いた|ます|ました|です|でした|'
+            r'できる|とし|なり|など|で|は|に|と|の|た|て|、|。|[（）]|\s')
+    stripped=re.sub(pieces,'',row['text'])
+    marks=('その後','このため','この時代','地域')
+    if not stripped and max(row['text'].count(word) for word in marks)>=4:
+        return 'ru'
+    if re.fullmatch(r'(?:\d|年)+',stripped) and (re.search(r'(\d)\1{7,}',stripped) or stripped.count('19年')>=4):
+        return 'ru'
     return None
 
 def parents():
@@ -78,7 +91,7 @@ def pending():
         random.Random('recovery137:'+panel).shuffle(keys)
     return groups,by_key,cases
 
-def display(panel,limit):
+def display(panel,limit,compact=False):
     groups,rows,cases=pending()
     keys=groups.get(panel,[])
     print('remaining',len(keys))
@@ -86,7 +99,10 @@ def display(panel,limit):
         row=rows[k]
         prefix=cases[row['id']]['prefix']
         text=b''.join(PIECES[t] for t in prefix).decode()
-        print(k,row['id'],text,repr(row['text']),row['stop'])
+        body=row['text']
+        if compact and len(body)>78:
+            body=body[:52]+'［中略］'+body[-26:]
+        print(k,row['id'],text[:35] if compact else text,repr(body),row['stop'])
 
 def record(values):
     path=ROOT/'REVIEW.json'
@@ -108,7 +124,7 @@ def classifications():
     out={}
     for name,fixed,row in results():
         k=key(row)
-        ans=cache.get(k) or dict(flags=automatic(row),provenance='deterministic empty/format-only/invalid check')
+        ans=cache.get(k) or dict(flags=automatic(row),provenance='deterministic empty/format-only/invalid/connective-only check')
         assert ans['flags'] is not None,(name,k)
         flags=ans['flags']
         out.setdefault(name,{})[row['id']+(':'+row['condition'] if fixed else '')]=dict(
@@ -121,7 +137,7 @@ def classifications():
 
 if __name__=='__main__':
     op,*args=sys.argv[1:]
-    if op=='show':display(args[0],int(args[1]))
+    if op=='show':display(args[0],int(args[1]),'compact' in args[2:])
     if op=='record':record(args)
     if op=='seed':seed()
     if op=='classify':classifications()
