@@ -31,7 +31,7 @@ def diagnosis(model, rows, contexts):
         rest=first[8:]+second[8:]
         scores=[-v for v in refs(model,p,g)]
         sets={f'first{n}':sel for n,sel in starts.items()}
-        sets.update(rest=rest,whole=first+second)
+        sets.update(first_token=[0,offset],rest=rest,whole=first+second,whole_with_punctuation=list(range(len(g))))
         body_text=b''.join(PIECES[t] for t in g).decode()
         # Quoted introductory words are a diagnostic of surface form, not a success criterion.
         generic=tuple('この また その さらに しかし 一方 なお'.split())

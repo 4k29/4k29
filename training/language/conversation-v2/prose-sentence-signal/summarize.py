@@ -30,6 +30,7 @@ def details(row,reviews):
         one=bool(rates.get('one')),two=bool(rates.get('two')),topic=bool(rates.get('topic')),
         caption=bool(rates.get('caption')),harmful=bool(rates.get('harmful')),drift=bool(rates.get('drift',rates.get('off_topic'))),
         proper_end=bool(rates.get('proper_end',rates.get('natural_end'))),stop=row['stop'],first=row['first'],repeat=row['repeat'],
+        harmful_onset_candidate=(row['repeat']['repeatStart'] if rates.get('harmful') and row['repeat'] else None),
         ascii=seq.count(38),lf=seq.count(16),digits=sum(54<=t<=63 for t in seq),signs=sum(t in PUNCT for t in seq),
         only_blank=bool(row['text']) and not row['text'].strip(),tokens=len(seq),empty=row['text']=='',
         runs={k:run_start(seq,v) for k,v in [('ascii',{38}),('lf',{16}),('mixed',{38,16})]},
