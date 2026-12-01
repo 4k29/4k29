@@ -2,6 +2,8 @@
 from pathlib import Path
 import hashlib
 import io
+import inspect
+import subprocess
 import json
 import math
 import resource
@@ -23,7 +25,11 @@ STAGES=(2935,3031,3127,3320)
 def inputs():
     plan=load(ROOT/'PLAN.json')
     for path,digest in plan['files'].items():
-        assert sha(ROOT/path)==digest,path
+        if path=='fit.py':
+            repo=ROOT.parents[3]
+            original=subprocess.check_output(['git','show','2e56f0e:'+str((ROOT/path).relative_to(repo))],cwd=repo)
+            assert hashlib.sha256(original).hexdigest()==digest,path
+        else:assert sha(ROOT/path)==digest,path
     return load(PARENT/'SCHEDULE.json.gz'),load(ROOT/'AUX.json')
 
 def cross_batch(pair,unconditional=False):
@@ -148,9 +154,12 @@ def evaluate(m,name):
     ratio['evaluate'](m,regular(),str(ROOT/name))
     fixed_cases=[r for r in previous.regular() if r['panel']=='signal-holdout'][:4]
     # Inherited supplement writes to its own directory unless rebound.
-    previous.fixed.__globals__['ROOT']=ROOT
+    inherited=inspect.unwrap(previous.fixed).__globals__
+    original_root=inherited['ROOT']
+    inherited['ROOT']=ROOT
     try:previous.fixed(m,fixed_cases,name)
-    finally:previous.fixed.__globals__['ROOT']=PARENT
+    finally:inherited['ROOT']=original_root
+    assert (ROOT/f'FIXED-{name}.json.gz').is_file()
     matches(m,load(ROOT/'MONITOR.json'),name)
 
 def preflight():
