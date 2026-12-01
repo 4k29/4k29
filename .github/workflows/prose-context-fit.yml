@@ -1,0 +1,45 @@
+name: Prose context-fit evidence
+on:
+  push:
+    branches: [research/prose-context-fit]
+    paths:
+      - .github/workflows/prose-context-fit.yml
+      - training/language/conversation-v2/prose-context-fit/**
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /training/language/model.py
+            /training/language/conversation-v2/data/tokenizer.json
+            /training/language/conversation-v2/eval_core.py
+            /training/language/conversation-v2/prose-depth/
+            /training/language/conversation-v2/prose-development/
+            /training/language/conversation-v2/prose-ratio/
+            /training/language/conversation-v2/prose-boundary-weights/
+            /training/language/conversation-v2/prose-sentence-signal/
+            /training/language/conversation-v2/prose-recovery/
+            /training/language/conversation-v2/prose-context-fit/
+            /training/language/conversation-v2/modern-corpus/next-foundation/corpus.jsonl.gz
+            !/training/language/conversation-v2/*/artifacts/*/part-*.bin
+      - name: Verify research-only changes
+        run: |
+          git fetch --depth=1 --filter=blob:none origin 2e56f0e2f6a34e3a5d12a3d5c8731eb0a7922a42 a7c544bda9c7a93c13de0f2711d5cbe2d8de9902
+          git diff --exit-code a7c544bda9c7a93c13de0f2711d5cbe2d8de9902 HEAD -- . ':!training/language/conversation-v2/prose-context-fit/**' ':!.github/workflows/prose-context-fit.yml'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6
+      - run: python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - working-directory: training/language/conversation-v2/prose-context-fit
+        run: |
+          sha256sum -c PLAN.sha256
+          python verify.py --results
+          python aggregate.py
+          python tables.py
+          git diff --exit-code
