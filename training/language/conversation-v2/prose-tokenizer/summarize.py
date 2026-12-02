@@ -67,6 +67,7 @@ def cross(path):
     counts=Counter()
     pos=[]
     neg=[]
+    cases=[]
     for group in groups:
         rows=group['rows']
         scores=[sum(r['logp'])/r['bytes'] for r in rows]
@@ -77,16 +78,18 @@ def cross(path):
         counts['both']+=left and right
         counts['rank_swaps']+=(scores[0]>scores[1])!=(scores[2]>scores[3])
         counts['bos_same']+=int(left==(bos[0]>bos[1]))+int(right==(bos[3]>bos[2]))
+        cases.append(dict(id=group['id'],scores=scores,bos_scores=bos,positive=[left,right],
+            same_y_differences=[scores[0]-scores[2],scores[3]-scores[1]]))
         same=[scores[0]>scores[2], scores[3]>scores[1]]
         counts['same_suffix']+=sum(same)
         pos.extend([-scores[i] for i in (0,3)])
         neg.extend([-scores[i] for i in (1,2)])
-    return dict(pairs=len(groups),counts=counts,positive_nll_byte=avg(pos),negative_nll_byte=avg(neg),gap=avg(neg)-avg(pos))
+    return dict(pairs=len(groups),counts=counts,cases=cases,positive_nll_byte=avg(pos),negative_nll_byte=avg(neg),gap=avg(neg)-avg(pos))
 
-def common_history(rows):
+def common_history(rows, minimum_offset=0):
     by_arm=[]
     for arm in 'AB':
-        by_arm.append({(r['id'],d['offset']):d for r in rows[arm] for d in r['self_history']})
+        by_arm.append({(r['id'],d['offset']):d for r in rows[arm] for d in r['self_history'] if d['offset']>=minimum_offset})
     keys=sorted(by_arm[0].keys()&by_arm[1].keys())
     denominator=sum(by_arm[0][k]['bytes'] for k in keys)
     assert all(by_arm[0][k]['bytes']==by_arm[1][k]['bytes'] for k in keys)
@@ -134,7 +137,12 @@ def main():
             norm=avg([r['norm'] for r in journal]),path=sum(r['delta'] for r in journal),
             kib=max(r['rss_kib'] for r in journal),bytes_per_second=sum(r['byte_count'] for r in journal)/total_sec,
             targets_per_second=sum(r['targets'] for r in journal)/total_sec)
-    save('RESULTS.json',dict(panels=stats,crossed=crossed,training=workflow,self_history=histories))
+    end_panels=[stats[f"EVAL-{arm}-{budget['updates']}-independent.json.gz"]['independent'] for arm in 'AB']
+    left,right=(p['references'] for p in end_panels)
+    assert left.keys()==right.keys()
+    directions={k:right[k]['bpb']-left[k]['bpb'] for k in left}
+    save('RESULTS.json',dict(panels=stats,crossed=crossed,training=workflow,self_history=histories,
+        independent_delta_bpb=directions,self_history_after_start=common_history(original,minimum_offset=4)))
     rows=[]
     for arm in 'AB':
         for k in budget['points']:

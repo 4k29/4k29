@@ -19,6 +19,10 @@ def main():
             assert b['bytes']==r['byte_count'] and b['lr']==r['lr']
             assert sum(len(row[idx])-1 for row in b['rows'])==r['targets']
             assert math.isfinite(r['norm']) and math.isfinite(r['loss'])
+        for old in sorted(ROOT.glob(f'DISCARDED-{arm}-*.json')):
+            for row in read(old):
+                retained=journal[row['step']-1]
+                assert all(retained[k]==v for k,v in row.items() if k not in {'seconds','cpu','rss_kib'})
         for k in budget['points'][2:]:
             saved=git_state(arm,k)
             assert saved['optimizer_step']==k and saved['cursor']==k
@@ -45,6 +49,9 @@ def main():
         a,b=[read(ROOT/f'EVAL-{arm}-{k}.json.gz') for arm in 'AB']
         keys=('id','panel','prefix_bytes','gold_bytes')
         assert [[r[x] for x in keys] for r in a]==[[r[x] for x in keys] for r in b]
+    a,b=[read(ROOT/f'EVAL-{arm}-{budget["updates"]}-independent.json.gz') for arm in 'AB']
+    assert len(a)==len(b)==32
+    assert [(r['id'],r['prefix_bytes'],r['gold_bytes']) for r in a]==[(r['id'],r['prefix_bytes'],r['gold_bytes']) for r in b]
     print('Verified both byte-aligned ledgers, six Git-only states, resume digests and exact raw bytes.')
 
 if __name__=='__main__':main()

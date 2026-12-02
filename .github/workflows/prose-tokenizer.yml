@@ -28,6 +28,10 @@ jobs:
             /training/language/conversation-v2/prose-context-fit/CROSSED.json
             /training/language/conversation-v2/prose-tokenizer/
             !**/part-*.bin
+      - name: Verify study-only changes
+        run: |
+          git fetch --depth=1 --filter=blob:none origin 71d0be4e824aeec24d7fa7fbd013c7d141eddb1c
+          git diff --exit-code 71d0be4e824aeec24d7fa7fbd013c7d141eddb1c HEAD -- . ':!training/language/conversation-v2/prose-tokenizer/**' ':!.github/workflows/prose-tokenizer.yml'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
