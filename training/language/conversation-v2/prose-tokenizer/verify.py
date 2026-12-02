@@ -4,7 +4,32 @@ from run import *
 def ledger(arm):
     return [json.loads(x) for x in (ROOT/f'{arm}-LEDGER.jsonl').read_text().splitlines()]
 
+class FixedLogits:
+    def __init__(self, token=None):
+        self.token=token
+
+    def __call__(self, x):
+        out=torch.zeros((*x.shape,3997))
+        if self.token is not None:
+            out[:,:,self.token]=1
+        return out
+
+def evaluation_invariants():
+    for arm in 'AB':
+        _,pieces,_=tokenizer(arm)
+        piece=next(i for i,p in enumerate(pieces) if len(p)>1)
+        result=generate(FixedLogits(piece),[1],pieces,1)
+        assert result['stop']=='byte_overshoot' and result['tokens']==[piece]
+        assert result['rawBytesHex']==pieces[piece].hex()
+        assert not generate(FixedLogits(261),[1],pieces,1)['strictUtf8']
+        assert generate(FixedLogits(2),[1],pieces,5)['stop']=='EOS'
+        context=generate(FixedLogits(38),[1]*255,pieces,5)
+        assert context['stop']=='context' and context['tokens']==[38]
+    logits=score(FixedLogits(),[1],[38,16])
+    assert math.isclose(-sum(logits)/(2*math.log(2)),math.log2(3997),abs_tol=2e-6)
+
 def main():
+    evaluation_invariants()
     budget,schedule=inputs()
     assert schedule[-1]['cumulative']==budget['bytes']
     for arm in 'AB':
