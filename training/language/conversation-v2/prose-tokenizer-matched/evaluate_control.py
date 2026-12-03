@@ -90,7 +90,7 @@ def main():
     detail=[[k,*[fmt(curves[str(k)][q]['bpb']) for q in ('fixed','extra','caption')],
          curves[str(k)]['caption']['labels'].get('c',0),crossed[str(k)]['counts']['both']] for k in points]
     md=['# 同じ語彙資料を使った比較','## 終端',
-        table(['条件','独立 BPB','一文/32','二文/32','有害反復/32','空白のみ/32','不正UTF8/32','自然caption/32',
+        table(['条件','独立 BPB','一文/32','二文/32','有害反復/32','空・空白のみ/32','不正UTF8/32','自然caption/32',
          '正例選択/36','両方向/18','順位逆転/18','正例NLL/byte','負例NLL/byte'],rows),
         '## Cの学習曲線',table(['更新','固定18 BPB','追加7 BPB','caption32 BPB','自然caption','交差両方向'],detail)]
     common.output('TABLES.md').write_text('\n\n'.join(md)+'\n')
