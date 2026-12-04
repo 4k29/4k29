@@ -4,6 +4,7 @@ import math
 import runpy
 import re
 import sys
+from statistics import fmean
 from study import ROOT,PARENT,common
 from verify import ledger
 
@@ -96,7 +97,14 @@ def collect():
                          diagnostic=diagnostic(panel_file('DIAG',arm,1794,True)),
                          caption_ids=caption_ids[1794],caption_curve=caption_ids,caption_overlap=overlap,
                          legacy_diagnostics={k:diagnostic(p) for k in points if (p:=panel_file('DIAG',arm,k)).exists()},
-                         resources=dict(wall=sum(x['seconds'] for x in logs),cpu=sum(x['cpu'] for x in logs),
+                         progress={k:dict(bytes=logs[k-1]['cumulative'] if k else 0,
+                            teacher=sum(x['targets'] for x in logs[:k]),
+                            loss=logs[k-1]['loss'] if k else None,
+                            gradient_norm=logs[k-1]['norm'] if k else None,
+                            update=logs[k-1]['delta'] if k else None,
+                            clip_rate=sum(x['clip'] for x in logs[:k])/k if k else None) for k in points},
+                         resources=dict(mean_grad_norm=fmean(x['norm'] for x in logs),
+                            gradient_clip_rate=fmean(x['clip'] for x in logs),wall=sum(x['seconds'] for x in logs),cpu=sum(x['cpu'] for x in logs),
                             max_rss_kib=max(x['rss_kib'] for x in logs),clip=sum(x['clip'] for x in logs),
                             update_l2=sum(x['delta'] for x in logs)))
     result['self_history']=self_history()

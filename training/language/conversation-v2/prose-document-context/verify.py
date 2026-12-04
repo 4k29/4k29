@@ -48,6 +48,20 @@ def main():
         assert state['config']==runner.CONFIG and state['tokenizer_sha']==budget['tokenizers'][0]
         assert state['plan_sha']==common.sha((ROOT/'PLAN.json').read_bytes())
         load('A',k)
+    for suffix in ('','-independent'):
+        folder=ROOT if suffix else SEEDS
+        left=common.read(folder/f'EVAL-A-1794{suffix}.json.gz')
+        right=common.read(ROOT/f'EVAL-B-1794{suffix}.json.gz')
+        for ra,rb in zip(left,right,strict=True):
+            for key in ('id','prefix_bytes','gold_bytes','prefix','target'):
+                assert ra[key]==rb[key]
+            for row in (ra,rb):
+                assert b''.join(pieces[t] for t in row['tokens']).hex()==row['rawBytesHex']
+    fixed_a=common.read(ROOT/'DIAG-A-1794-independent.json.gz')
+    fixed_b=common.read(ROOT/'DIAG-B-1794-independent.json.gz')
+    assert len(fixed_a)==39
+    for ra,rb in zip(fixed_a,fixed_b,strict=True):
+        assert {k:v for k,v in ra.items() if k!='profiles'}=={k:v for k,v in rb.items() if k!='profiles'}
     n=budget['points'][2]
     witness=common.read(ROOT/'RESUME-B.json')
     assert witness['digest']==b[n]['digest'] and witness['step']==n+1
