@@ -1,4 +1,5 @@
 """Rederive byte-aligned replay comparisons and seeded output categories."""
+import json
 import math
 import platform
 import re
@@ -76,7 +77,7 @@ def collect():
             raw[key]=common.read(file(arm,seed,1794,independent=True))
             crossed[key]={str(k):helpers['cross'](file(arm,seed,k,'CROSS')) for k in POINTS}
             base=folder(arm,seed)
-            ledger=[__import__('json').loads(s) for s in (base/f'{slot(arm,seed)}-LEDGER.jsonl').read_text().splitlines()]
+            ledger=[json.loads(s) for s in (base/f'{slot(arm,seed)}-LEDGER.jsonl').read_text().splitlines()]
             wall=sum(x['seconds'] for x in ledger)
             n=sum(x['targets'] for x in ledger)
             manifest=common.read(base/'artifacts'/f'{slot(arm,seed)}-1794'/'checkpoint.json')
@@ -112,7 +113,24 @@ def collect():
                 ascii_lf=stats.fmean(r['ascii_lf'] for r in selection),
                 entropy=stats.fmean(r['entropy'] for r in selection))
         probes[k]=h
+    drift={}
+    family_bc={}
+    for seed in ('old','new'):
+        b,c=(finals[f'{a}-{seed}']['references'] for a in 'BC')
+        assert b.keys()==c.keys()
+        family_bc[seed]={k:c[k]['bpb']-b[k]['bpb'] for k in b}
+    for arm in 'ABC':
+        measures={}
+        for metric,fn in (
+                ('bpb',lambda k:finals[k]['bpb']),
+                ('lf_only',lambda k:finals[k]['kind_counts'].get('lf_only',0)),
+                ('harmful',lambda k:finals[k]['labels'].get('r',0)),
+                ('caption',lambda k:len(curves[k]['1794']['caption']['caption_ids']))):
+            left,right=(fn(f'{arm}-{seed}') for seed in ('old','new'))
+            measures[metric]=dict(delta=right-left,mean=(left+right)/2,minimum=min(left,right),maximum=max(left,right))
+        drift[arm]=measures
     common.save('RESULTS.json',dict(finals=finals,curves=curves,crossed=crossed,training=training,
+        seed_summary=drift,family_difference_bc=family_bc,
         paired_bpb=paired,caption_overlap=captions,probes=probes,history=history))
     fmt,table=helpers['fmt'],helpers['table']
     fields=[('本文 BPB',lambda k:fmt(finals[k]['bpb'])),
@@ -120,7 +138,9 @@ def collect():
         *[(label,lambda k,j=j:finals[k]['kind_counts'].get(j,0)) for label,j in
           [('LFのみ','lf_only'),('空白のみ','space_only'),('数字の循環','digit_cycle'),('語句の循環','phrase_cycle'),
            ('その他の文字列循環','text_cycle'),('初手EOS','first_eos'),('UTF-8不正','invalid_utf8')]],
-        ('有害反復',lambda k:finals[k]['labels'].get('r',0)),
+        *[(label,lambda k,j=j:finals[k]['labels'].get(j,0)) for label,j in
+            [('有害反復','r'),('話題維持','k'),('意味のある理由・手順・背景','q'),
+             ('話題逸脱','x'),('不自然な語','n'),('適切なEOS','e')]],
         ('caption 自然補完',lambda k:len(curves[k]['1794']['caption']['caption_ids'])),
         ('交差両方向正解',lambda k:crossed[k]['1794']['counts']['both']),
         ('正解履歴BPB',lambda k:fmt(history[k]['gold'])),('自己履歴BPB',lambda k:fmt(history[k]['self']))]
@@ -131,6 +151,10 @@ def collect():
         for key in order for k in POINTS]
     out=['# Seed再現比較', '## 終端',table(['指標',*order],rows),'## 回帰学習曲線',
          table(['条件','更新','固定18 BPB','追加7 BPB','短文BPB','自然短文','文章LFのみ'],learning),
+         '## Seedごとの情報',
+         table(['Tokenizer','指標','新−既存','2 seed平均','最小','最大'],
+              [[a,m,*[fmt(d[k]) for k in ('delta','mean','minimum','maximum')]]
+               for a,v in drift.items() for m,d in v.items()]),
          '## 固定履歴のLF開始確率',
          table(['履歴',*order],[[h,*[fmt(probes[k][h]['lf']) for k in order]] for h in probes[order[0]]])]
     common.output('TABLES.md').write_text('\n\n'.join(out)+'\n')
