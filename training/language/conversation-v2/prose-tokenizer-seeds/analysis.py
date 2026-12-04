@@ -89,6 +89,8 @@ def collect():
     for key,d in raw.items():
         tags[key]={(r['id'],s['offset']):s for r in d for s in r['self_history'] if s['offset']>=4}
     keys=sorted(set.intersection(*(set(s) for s in tags.values())))
+    for position in keys:
+        assert len({tag[position]['bytes'] for tag in tags.values()})==1,position
     history={}
     for key,tag in tags.items():
         byte=sum(tag[k]['bytes'] for k in keys)
@@ -136,13 +138,17 @@ def collect():
     fields=[('本文 BPB',lambda k:fmt(finals[k]['bpb'])),
         ('自然一文',lambda k:finals[k]['labels'].get('one',0)),('自然二文',lambda k:finals[k]['labels'].get('two',0)),
         *[(label,lambda k,j=j:finals[k]['kind_counts'].get(j,0)) for label,j in
-          [('LFのみ','lf_only'),('空白のみ','space_only'),('数字の循環','digit_cycle'),('語句の循環','phrase_cycle'),
+          [('LFのみ','lf_only'),('空白のみ','space_only'),('数字の循環','digit_cycle'),('語句・日本語断片の循環','phrase_cycle'),
            ('その他の文字列循環','text_cycle'),('初手EOS','first_eos'),('UTF-8不正','invalid_utf8')]],
         *[(label,lambda k,j=j:finals[k]['labels'].get(j,0)) for label,j in
             [('有害反復','r'),('話題維持','k'),('意味のある理由・手順・背景','q'),
              ('話題逸脱','x'),('不自然な語','n'),('適切なEOS','e')]],
         ('caption 自然補完',lambda k:len(curves[k]['1794']['caption']['caption_ids'])),
+        ('交差正例NLL/byte',lambda k:fmt(crossed[k]['1794']['positive_nll_byte'])),
+        ('交差負例NLL/byte',lambda k:fmt(crossed[k]['1794']['negative_nll_byte'])),
+        ('交差方向別正解',lambda k:crossed[k]['1794']['counts']['input_positive']),
         ('交差両方向正解',lambda k:crossed[k]['1794']['counts']['both']),
+        ('交差BOS順位一致',lambda k:crossed[k]['1794']['counts']['bos_same']),
         ('正解履歴BPB',lambda k:fmt(history[k]['gold'])),('自己履歴BPB',lambda k:fmt(history[k]['self']))]
     rows=[[label,*[make(k) for k in order]] for label,make in fields]
     learning=[[key,k,fmt(curves[key][str(k)]['fixed']['bpb']),fmt(curves[key][str(k)]['extra']['bpb']),
@@ -155,6 +161,11 @@ def collect():
          table(['Tokenizer','指標','新−既存','2 seed平均','最小','最大'],
               [[a,m,*[fmt(d[k]) for k in ('delta','mean','minimum','maximum')]]
                for a,v in drift.items() for m,d in v.items()]),
+         '## 保持更新の計算量',
+         table(['条件','教師数','更新wall秒','CPU秒','教師/秒','bytes/秒','最大RSS KiB','平均勾配norm','clip更新数','更新L2合計','checkpoint bytes'],
+               [[key,t['targets'],fmt(t['wall']),fmt(t['cpu']),fmt(t['teacher_per_second']),
+                 fmt(t['bytes_per_second']),t['max_rss_kib'],fmt(t['norm']),t['clip'],fmt(t['delta']),
+                 t['checkpoint_bytes']] for key,t in training.items()]),
          '## 固定履歴のLF開始確率',
          table(['履歴',*order],[[h,*[fmt(probes[k][h]['lf']) for k in order]] for h in probes[order[0]]])]
     common.output('TABLES.md').write_text('\n\n'.join(out)+'\n')
