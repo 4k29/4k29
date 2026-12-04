@@ -27,6 +27,12 @@ def main():
     for path in ROOT.glob('DISCARDED-B-*.json'):
         for row in common.read(path):
             assert all(v==b[row['step']-1][k] for k,v in row.items() if k not in ignored)
+    base_a=common.read(SEEDS/'EVAL-A-0.json.gz')
+    base_b=common.read(ROOT/'EVAL-B-0.json.gz')
+    assert len(base_a)==len(base_b)==73
+    for left,right in zip(base_a,base_b,strict=True):
+        assert {k:v for k,v in left.items() if k!='seconds'}=={k:v for k,v in right.items() if k!='seconds'}
+    assert common.read(SEEDS/'CROSS-A-0.json.gz')==common.read(ROOT/'CROSS-B-0.json.gz')
     shape=bytearray()
     for x,y,item in zip(a,b,schedule,strict=True):
         for key in ('targets','step','lr','byte_count','cumulative'):
@@ -48,8 +54,9 @@ def main():
     def compact(log):
         return dict(teacher=sum(x['targets'] for x in log), input=sum(x['nonpad'] for x in log),
                     padded=sum(x['raw_positions']-x['nonpad'] for x in log),
-                    masked_input=sum(x['nonpad']-x['targets'] for x in log))
-    common.save('MASK_VERIFICATION.json',dict(A=compact(a),B=compact(b),B_batch_shape_sha=hashlib.sha256(shape).hexdigest()))
+                    masked_input=sum(x['nonpad']-x['targets'] for x in log),
+                    attention_pair_proxy=sum(x['raw_positions']*x['length'] for x in log))
+    common.save('MASK_VERIFICATION.json',dict(A=compact(a),B=compact(b),B_batch_shape_sha=hashlib.sha256(shape).hexdigest(),initial_cases=73,initial_crossed_pairs=18))
     print('Exact target/order and LR alignment; both A and B recovered from Git; resume digest matches.')
 
 if __name__=='__main__':
