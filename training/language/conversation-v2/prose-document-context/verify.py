@@ -12,8 +12,21 @@ def ledger(folder,arm):
 def main():
     verify_schedule()
     budget,schedule=inputs()
+    docs=common.read(PARENT/'TRAIN.json.gz')
+    _,pieces,_=runner.tokenizer('A')
+    by_window={(ident,offset):tok for item in schedule for ident,offset,_,tok,_ in item['rows']}
+    for ident,offset,prefix,count in common.read(ROOT/'CONTEXT.json.gz'):
+        assert docs[ident]['source']!='stair' and all(t>=6 for t in prefix)
+        data=docs[ident]['text'].encode()
+        raw=b''.join(pieces[t] for t in prefix)
+        assert len(raw)<=offset and data[offset-len(raw):offset]==raw
+        assert 0<count<len(by_window[ident,offset]) and count+len(prefix)<=257
     a,b=ledger(SEEDS,'A'),ledger(ROOT,'B')
     assert len(a)==len(b)==len(schedule)==1794
+    ignored={'seconds','cpu','rss_kib'}
+    for path in ROOT.glob('DISCARDED-B-*.json'):
+        for row in common.read(path):
+            assert all(v==b[row['step']-1][k] for k,v in row.items() if k not in ignored)
     shape=bytearray()
     for x,y,item in zip(a,b,schedule,strict=True):
         for key in ('targets','step','lr','byte_count','cumulative'):
