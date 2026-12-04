@@ -2,6 +2,7 @@
 import collections
 import math
 import runpy
+import re
 import sys
 from study import ROOT,PARENT,common
 from verify import ledger
@@ -20,8 +21,24 @@ def panels(arm,step,independent=False):
     path=panel_file('EVAL',arm,step,independent)
     rows=common.read(path)
     ratings=common.read(path.parent/'CASES.json')[path.name]
-    return {p:summary['panel']([r for r in rows if r['panel']==p],ratings)
-            for p in sorted({r['panel'] for r in rows})}
+    out={}
+    for panel in sorted({r['panel'] for r in rows}):
+        data=[r for r in rows if r['panel']==panel]
+        stats=summary['panel'](data,ratings)
+        stats['outputs']={}
+        for row in data:
+            raw=bytes.fromhex(row['rawBytesHex'])
+            text=row['text'] or ''
+            repeat=summary['repeat_text'](text)
+            stats['outputs'][row['id']]=dict(
+                lf_only=bool(raw) and not raw.strip(b'\n'),
+                space_only=bool(raw) and not raw.strip(b' '),
+                first_eos=row['tokens']==[2],
+                digit_cycle=bool(re.search(r'[0-9０-９]{8,}',text) or (repeat and any(c.isdecimal() for c in repeat['unit']))),
+                phrase_cycle=bool(repeat and len(repeat['unit'])>1 and re.search(r'[ぁ-んァ-ン一-龯]',repeat['unit'])))
+        stats['phenotypes']={k:sum(v[k] for v in stats['outputs'].values()) for k in next(iter(stats['outputs']))}
+        out[panel]=stats
+    return out
 
 def diagnostic(path):
     rows=common.read(path)
@@ -37,6 +54,11 @@ def diagnostic(path):
     measures['benefit_other']=measures['other']['bpb']-normal
     measures['matched_length']=sum(len(r['prefix'])==len(r['other']) for r in rows)
     measures['families']=len(rows)
+    matched=[r for r in rows if len(r['prefix'])==len(r['other'])]
+    n=sum(len(bytes.fromhex(r['gold_bytes'])) for r in matched)
+    measures['matched_length_benefit_other']=sum(
+        sum(r['profiles']['normal']['logp'])-sum(r['profiles']['other']['logp']) for r in matched
+    )/(math.log(2)*n) if n else None
     measures['family_gains']={r['id']:{
         c:(sum(r['profiles']['normal']['logp'])-sum(r['profiles'][c]['logp']))/math.log(2)/len(bytes.fromhex(r['gold_bytes']))
         for c in ('short','other')} for r in rows}
@@ -57,15 +79,22 @@ def self_history():
 def collect():
     review['judgments']()
     result={}
+    references=common.read(ROOT/'CAPTION_REFERENCES.json')
     for arm in 'AB':
         logs=ledger(PREV if arm=='A' else ROOT,arm)
-        ratings=common.read((PREV if arm=='A' else ROOT)/'CASES.json')[f'EVAL-{arm}-1794.json.gz']
-        natural=[key for key,row in ratings.items() if key.startswith('stair:') and ':' not in key[6:] and 'c' in row['tags']]
+        archive=common.read((PREV if arm=='A' else ROOT)/'CASES.json')
+        caption_ids={}
+        for k in points:
+            ratings=archive[f'EVAL-{arm}-{k}.json.gz']
+            caption_ids[k]=sorted(key for key,row in ratings.items()
+                        if key.startswith('stair:') and ':' not in key[6:] and 'c' in row['tags'])
+        overlap={k:{ref:sorted(set(ids)&set(x['ids'])) for ref,x in references.items()}
+                 for k,ids in caption_ids.items()}
         result[arm]=dict(final=panels(arm,1794,True)['independent'],
                          curves={k:panels(arm,k) for k in points},
                          cross={k:summary['cross'](panel_file('CROSS',arm,k)) for k in points},
                          diagnostic=diagnostic(panel_file('DIAG',arm,1794,True)),
-                         caption_ids=sorted(natural),
+                         caption_ids=caption_ids[1794],caption_curve=caption_ids,caption_overlap=overlap,
                          legacy_diagnostics={k:diagnostic(p) for k in points if (p:=panel_file('DIAG',arm,k)).exists()},
                          resources=dict(wall=sum(x['seconds'] for x in logs),cpu=sum(x['cpu'] for x in logs),
                             max_rss_kib=max(x['rss_kib'] for x in logs),clip=sum(x['clip'] for x in logs),
@@ -78,11 +107,22 @@ def collect():
       ('自然な新規一文',lambda a:a['final']['labels'].get('one',0)),
       ('自然な新規二文',lambda a:a['final']['labels'].get('two',0)),
       ('有害反復',lambda a:a['final']['labels'].get('r',0)),
+      ('話題維持',lambda a:a['final']['labels'].get('k',0)),
+      ('適切なEOS',lambda a:a['final']['labels'].get('e',0)),
+      *[(label,lambda a,k=k:a['final']['phenotypes'][k]) for label,k in (
+          ('LFのみ','lf_only'),('空白のみ','space_only'),('数字循環','digit_cycle'),
+          ('日本語の語句・断片循環','phrase_cycle'),('初手EOS','first_eos'))],
       ('自然caption',lambda a:len(a['caption_ids'])),
+      ('旧17件と重複',lambda a:len(a['caption_overlap'][1794]['old17'])),
+      ('旧21件と重複',lambda a:len(a['caption_overlap'][1794]['old21'])),
       ('正常履歴BPB',lambda a:fmt(a['diagnostic']['normal']['bpb'])),
       ('短縮履歴に対する正常履歴の利得BPB',lambda a:fmt(a['diagnostic']['benefit_short'])),
       ('別話題に対する正常履歴の利得BPB',lambda a:fmt(a['diagnostic']['benefit_other'])),
-      ('交差両方向正解',lambda a:a['cross'][1794]['counts']['both'])]
+      ('同じ長さの別話題に対する正常履歴の利得BPB',lambda a:fmt(a['diagnostic']['matched_length_benefit_other'])),
+      *[(f'正常履歴での先頭{k} token NLL',lambda a,k=k:fmt(a['diagnostic']['normal']['onset'][str(k)])) for k in (1,4,8)],
+      ('交差両方向正解',lambda a:a['cross'][1794]['counts']['both']),
+      ('交差入力交換による逆転',lambda a:a['cross'][1794]['counts']['rank_swaps']),
+      ('交差BOS順位一致',lambda a:a['cross'][1794]['counts']['bos_same'])]
     out=['# 文書先行文脈の比較',table(['指標','A','B'],[[name,f(result['A']),f(result['B'])] for name,f in metrics]),
       '## 回帰曲線',table(['条件','更新','固定本文BPB','追加本文BPB','caption自然補完','交差選択（両方向）'],
           [[arm,k,fmt(result[arm]['curves'][k]['fixed']['bpb']),fmt(result[arm]['curves'][k]['extra']['bpb']),
