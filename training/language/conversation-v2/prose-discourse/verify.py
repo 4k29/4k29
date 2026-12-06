@@ -10,11 +10,23 @@ def read_ledger(arm):
 def verify_data():
     base=common.read(OLD/'TRAIN.json.gz')
     replacements=common.read(ROOT/'REPLACEMENTS.json.gz')
+    import unicodedata
+    def norm(raw):
+        return ''.join(unicodedata.normalize('NFKC',raw).casefold().split())
+    def grams(raw):
+        return (raw[i:i+20] for i in range(len(raw)-19))
+    held=[r for r in common.read(ROOT/'DEV.json') if r['panel']=='independent']
+    protected={g for r in held for g in grams(norm(r['prefix']+r['gold']))}
+    families={norm(r['title']) for r in held}
+    assert len(held)==len(families)==38
     source={}
     wanted={r['id'] for r in replacements.values()}
     for row in common.source():
         if row['id'] in wanted:
             source[row['id']]=row
+        if row['source']!='stair':
+            assert protected.isdisjoint(grams(norm(row['text'])))
+            assert norm(row['family'].split('|')[-1]) not in families
     for key,r in replacements.items():
         original=base[key]
         licensed=source[r['id']]
