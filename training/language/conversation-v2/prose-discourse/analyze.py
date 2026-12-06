@@ -20,7 +20,7 @@ def panel(arm,k,independent=False):
     rows=common.read(ROOT/path)
     grades=common.read(ROOT/'CASES.json')[path]
     splits={}
-    for name in {r['panel'] for r in rows}:
+    for name in sorted({r['panel'] for r in rows}):
         subset=[r for r in rows if r['panel']==name]
         p=legacy['panel'](subset,grades)
         p['counts']=Counter()
