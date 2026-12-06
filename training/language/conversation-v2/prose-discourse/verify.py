@@ -74,6 +74,20 @@ def verify_data():
 
 def main():
     print('Raw byte and schedule audit',verify_data(),flush=True)
+    a,b=(common.read(ROOT/f'EVAL-{arm}-0.json.gz') for arm in 'AB')
+    assert len(a)==len(b)==73
+    for left,right in zip(a,b,strict=True):
+        assert {k:v for k,v in left.items() if k!='seconds'}=={k:v for k,v in right.items() if k!='seconds'}
+    a,b=(common.read(ROOT/f'CROSS-{arm}-0.json.gz') for arm in 'AB')
+    assert a==b
+    _,pieces,_=runner.tokenizer('A')
+    k=common.read(ROOT/'BUDGET.json')['updates']
+    a,b=(common.read(ROOT/f'EVAL-{arm}-{k}-independent.json.gz') for arm in 'AB')
+    assert len(a)==len(b)==38
+    for left,right in zip(a,b,strict=True):
+        assert all(left[k]==right[k] for k in ('id','prefix_bytes','gold_bytes','prefix','target'))
+        for row in (left,right):
+            assert b''.join(pieces[t] for t in row['tokens']).hex()==row['rawBytesHex']
     for arm in 'AB':
         budget,schedule=inputs(arm)
         log=read_ledger(arm)
