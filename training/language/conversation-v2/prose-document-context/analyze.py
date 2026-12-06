@@ -6,7 +6,7 @@ import re
 import sys
 from statistics import fmean
 from study import ROOT,PARENT,common
-from verify import ledger
+import json
 
 PREV=ROOT.parent/'prose-tokenizer-seeds'
 review=runpy.run_path(str(PARENT/'assess.py'))
@@ -37,7 +37,7 @@ def panels(arm,step,independent=False):
                 first_eos=row['tokens']==[2],
                 digit_cycle=bool(re.search(r'[0-9０-９]{8,}',text) or (repeat and any(c.isdecimal() for c in repeat['unit']))),
                 phrase_cycle=bool(repeat and len(repeat['unit'])>1 and re.search(r'[ぁ-んァ-ン一-龯]',repeat['unit'])))
-        stats['phenotypes']={k:sum(v[k] for v in stats['outputs'].values()) for k in next(iter(stats['outputs']))}
+        stats['phenotypes']={k:sum(v[k] for v in stats['outputs'].values()) for k in next(iter(stats['outputs'].values()))}
         out[panel]=stats
     return out
 
@@ -82,7 +82,8 @@ def collect():
     result={}
     references=common.read(ROOT/'CAPTION_REFERENCES.json')
     for arm in 'AB':
-        logs=ledger(PREV if arm=='A' else ROOT,arm)
+        folder=PREV if arm=="A" else ROOT
+        logs=[json.loads(row) for row in (folder/f"{arm}-LEDGER.jsonl").read_text().splitlines()]
         archive=common.read((PREV if arm=='A' else ROOT)/'CASES.json')
         caption_ids={}
         for k in points:
