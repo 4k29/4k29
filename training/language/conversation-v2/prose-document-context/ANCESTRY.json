@@ -1,0 +1,119 @@
+[
+  {
+    "number": 129,
+    "title": "自己生成由来の別履歴の成立性診断",
+    "head": "de30aaf28644c997ddd12a21499805c91243d777",
+    "merge": "289858b541753d9c7bf0ecfe9f26c997f6c77e9f",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "C-300で30 family・120の固定条件をgreedy生成し、意味と同じ後続教師を保持できる別履歴は0件でした。単一節を指定長で完結した3条件も個別審査で除外しました。表記差の比較では30件・960教師を同一ラベルで採点し、NLL差は+0.000861でした。\n\n新規optimizer更新は0。学習条件Bの新規checkpoint・生成評価は未実施です。候補出力、採否、表記差診断、C-300/C-600のGit-only復元検査を保存しました。\n"
+  },
+  {
+    "number": 130,
+    "title": "原文履歴長の変更と継続学習の同教師比較",
+    "head": "6e681eec6bd5814c74e90b5322d8fcb61b4f6081",
+    "merge": "de30aaf28644c997ddd12a21499805c91243d777",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "人間執筆の言い換え対が不足したため、原文の自然な境界から左履歴だけを短縮する代替比較を実施しました。C-300からBを300更新し、PR #128のAと同じ92,025教師、STAIR Replay、学習率、同一分母で比較しました。短縮は16 family・985教師位置です。\n\n| 600更新 | A | B |\n|---|---:|---:|\n| 対象TRAINの短い履歴NLL | 3.91960 | 3.90333 |\n| 対象TRAINの元履歴NLL | 3.89489 | 3.91162 |\n| 固定DEV本文NLL | 4.29948 | 4.29864 |\n| 初期captionの保持 | 21/21 | 21/21 |\n| 自然な新規一文・二文 | 各0/25 | 各0/25 |\n\n短い履歴への適応が全16行で観測されました。独立した新規DEVは確保できず、隔離済みの1件も両条件で新規文は成立しませんでした。正式採用はNo-Goです。固定PLAN、無修正生成、実更新ledger、B-600完全state、Git-only復元を保存しました。\n"
+  },
+  {
+    "number": 131,
+    "title": "独立familyの履歴診断と文章内教師位置配分の比較",
+    "head": "5effbbbc087f50ea534f26354d865b45e8188a73",
+    "merge": "0a379593418f2b86199463437645b47ad9cec350",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 結果\n\n- 独立14 familyで、履歴短縮学習後の短履歴NLL差は −0.00029。元の絶対位置では +0.00093 に反転しました。長履歴の差は +0.00065 でした。\n- 教師位置配分を変えた条件は、共通C-300から300保持更新・92,025教師で学習しました。固定DEV NLLは対照4.29948、配分変更4.30550でした。自然な一文・二文は両条件とも固定・追加25件と独立4件で0件。captionは両条件とも21/21保持しました。\n- 終端の完全checkpoint、全教師maskと実更新ledger、文章別NLL、無修正生成、token列とraw bytesを保存しました。正式採用はNo-Goです。\n\n## 検証\n\n- 5effbbbc087f50ea534f26354d865b45e8188a73を隔離した作業ツリーで、専用ワークフローと同じ verify.py、summarize.py part1、summarize.py part2、git diff --exit-code が通過しました。checkpoint分割ファイルは作業ツリーから省き、GitオブジェクトからSHAを照合して復元しました。\n- [専用GitHub Actions](https://github.com/4k29/4k29/actions/runs/45330811018)\n- [報告書](https://github.com/4k29/4k29/blob/5effbbbc087f50ea534f26354d865b45e8188a73/training/language/conversation-v2/prose-teacher-distribution/REPORT.md)\n"
+  },
+  {
+    "number": 132,
+    "title": "Compare fresh 11M and 19M Japanese decoder depth",
+    "head": "3faa0d81e30fda0a3f041171e95fe9a493b20706",
+    "merge": "3d51e4ee247379c02a5c9fba5648650b43a1a465",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 比較結果\n\n新規初期化の8層・11,225,280パラメータと、14層・18,623,040パラメータを比較しました。共通の教師列1,000,985位置で各985更新を完了しました。\n\n- 独立24 familyの本文NLLは8層5.40228、14層5.42565。自然な新規一文・二文はいずれも0/24でした。\n- 独立パネルの有害反復は24/24対19/24。captionの自然な補完は17/32対18/32で、旧成功21件との重複は15件対16件でした。\n- 更新時の実測wallは689.44秒対1,201.38秒。正式採用はNo-Goです。\n\n事前固定PLAN、共通schedule、実更新ledger、無修正生成、意味判定、完全checkpointとそのSHAを保存しました。25→26更新の別プロセス一致と、両終端のGit-only cold復元は確認済みです。追加DEV 7件の参照読出し漏れを原典のgoldで補い、A中間の再現492更新を別計上しました。\n\nmainに含まれていなかったPR #131は、このmain起点の研究ブランチ内で統合しました。\n\n[報告書](https://github.com/4k29/4k29/blob/bf9ad2e3a24542affc6a78e6e62f616c9d8d55ee/training/language/conversation-v2/prose-depth/REPORT.md) · [専用CI](https://github.com/4k29/4k29/actions/runs/45521982224)\n"
+  },
+  {
+    "number": 133,
+    "title": "Continue the 8-layer Japanese decoder to 4M teachers",
+    "head": "388a16c0af5f914b0f762966ae9059df720aa670",
+    "merge": "2edde8de4d6de26a3635054308b1aba9ddbf74e3",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 実測結果\n\nPR #132の8層A-985を復元し、AdamWとRNGを継承してLR3e-5で追加2,947保持更新を完了しました。追加2,999,738・累積4,000,723教師です。今回のPRは#132の研究ブランチをbaseとし、#131の祖先を継承しています。\n\n- 新規34 familyの本文NLLは5.56088→5.41527→5.23722、自然な一文・二文はいずれも0/34。\n- caption自然補完は17→17→20→25→24件。終端ではA-985の17件を全件維持。\n- 共通1,017位置の自己履歴下の参照NLLは7.77121→7.61979。正解履歴との差は拡大し、空白反復が増加。\n- 200万、300万、400万の完全state・無修正生成・個別採点・実更新ledgerを保存。Git-only復元と別プロセスでの再開一致を確認。正式採用はNo-Go。\n\n[報告書](https://github.com/4k29/4k29/blob/research/prose-development/training/language/conversation-v2/prose-development/REPORT.md) · [専用CI](https://github.com/4k29/4k29/actions/runs/45703653379)\n"
+  },
+  {
+    "number": 134,
+    "title": "Compare 50% and 70% prose supervision at 3M targets",
+    "head": "ee3ae5dbdfbe3852eedbe4c9301527ffb3fe2b3b",
+    "merge": "5066d250b5f2dd9127f0fa9ded47bc57772f60dc",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "A matched 3,000,884-target comparison from A-985. The 50% arm reuses #133 A-2950. The 70% arm ran 1,950 retained CPU updates on the same total teacher budget.\n\nBoth retain the 17 initial caption successes. The 70% arm improves new 31-family body NLL from 5.23257 to 5.18547. Neither arm produces a natural new sentence. Whitespace-only output increases from 2/31 to 19/31.\n\nFull greedy traces, training ledger, checkpoint archives and Git-only restart evidence are saved in prose-ratio. Formal promotion remains No-Go.\n"
+  },
+  {
+    "number": 135,
+    "title": "Compare conserved loss redistribution after repeated LF",
+    "head": "c763c11545805b69fc8a704ac3c33c6b711d263e",
+    "merge": "2823925513924ead6f67f26fb058f3bce80ecd54",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "Matched A/B/C continuation on the unchanged #134 70% schedule. Seven redundant LF targets in five batches move 5.25 total weight. Both new branches reach step 2935 from the same verified A-985 state.\n\nOn 36 new families, whitespace/LF-only generation falls from 20 to 14 in both B and C. Harmful recurrence stays at 35 and naturally generated new sentences stay at zero. Both arms retain 17/17 initial caption successes and produce identical greedy traces on all 36 held-out prompts.\n\nIncludes full checkpoints, optimizer ledgers, fixed-history and layerwise gradient diagnostics, raw generations, blind case assessments and Git-only restart evidence. Formal adoption is No-Go.\n"
+  },
+  {
+    "number": 136,
+    "title": "Compare 1% prose-loss redistribution to sentence starts",
+    "head": "eee7e071e061acf31afae5f989b385af4416f311",
+    "merge": "a53708caa81da3b2727e3f2738e1332b6e48f4e9",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 結果\n\nPR #132 A-985 から、PR #134 の教師列で文中本文への再配分 B と次文冒頭への再配分 C を各1,950更新学習しました。通常CEの A は PR #134 の完全stateを再利用しました。移動重みは5,634.84375、適格本文の1.00001%です。\n\n独立36 familyで次文最初の本文token NLLはB 7.59845、C 7.56399で全36件が改善しました。自然な新規一文・二文はA/B/Cすべて各0/36、有害反復34/36、開始時caption保持17/17でした。正式採用はNo-Goです。\n\n- [REPORT.md](training/language/conversation-v2/prose-sentence-signal/REPORT.md)\n- [TABLES.md](training/language/conversation-v2/prose-sentence-signal/TABLES.md)\n- [NEXT_STRATEGY.md](training/language/conversation-v2/prose-sentence-signal/NEXT_STRATEGY.md)\n- [専用CI](https://github.com/4k29/4k29/actions/runs/46356964402)\n"
+  },
+  {
+    "number": 137,
+    "title": "Compare teacher forcing with whitespace-history recovery",
+    "head": "a7c544bda9c7a93c13de0f2711d5cbe2d8de9902",
+    "merge": "c436a01e76cde0b9c4bd42466a8b922f2892efc2",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 結果\n\nPR #134 B-2935を共通開始とし、原文履歴Aと書式回復履歴Bを各40万教師・385保持更新で比較しました。自己生成由来165 familyと制御摂動59 familyを使用し、後続20,351教師位置の履歴を変更しました。\n\n独立27 familyで自然な一文・二文は両条件とも各0件でした。空白・LFだけの生成はA 2件、B 1件、有害反復は26件、25件。固定LF16の参照NLLは5.33407から5.31420へ改善しましたが、自然な復帰は各0/8。既存caption17件はA 16件、B 17件保持しました。正式採用はNo-Goです。\n\n- [REPORT.md](training/language/conversation-v2/prose-recovery/REPORT.md)\n- [TABLES.md](training/language/conversation-v2/prose-recovery/TABLES.md)\n- [NEXT_STRATEGY.md](training/language/conversation-v2/prose-recovery/NEXT_STRATEGY.md)\n\n中間・終端の完全checkpointをGitに保存し、Git-only復元と別プロセスでの更新後一致を確認しました。\n"
+  },
+  {
+    "number": 138,
+    "title": "Compare crossed-context ranking with matched positive CE",
+    "head": "71d0be4e824aeec24d7fa7fbd013c7d141eddb1c",
+    "merge": "a7787198eaf22d7280af3fd849622d6cb2f859de",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 結果\n\n独立28 familyでの自然な新規一文・二文はA/B/Cとも各0件。独立交差18対で正例が上位だった入力はどの条件も18/36、両方向正解は0/18。B/CはAより独立正例の絶対NLLが下がったが、CがBに加えた順位損失の利得は学習監視対で観測され、独立対の全文選択には転移しなかった。開始時の自然caption18件は全終端で17件保持し、全32件中20件が成立した。正式採用はNo-Go。\n\n## 設計と再現性\n\n- PR #134 B-2935を共通開始とし、PR #137の通常CE A-3320を再利用した。\n- B/Cは通常40万教師ずつ、CPUで各385保持更新。通常scheduleと追加正例は同じで、Cだけに交差する負例との順位損失を加えた。\n- 学習の27対を各2回、全区間に分散。独立交差18対と自由生成28 familyは保持更新前に隔離した。\n- 完全checkpointと更新ledger、個別出力、採点、Git-only復元、別プロセスの更新一致を保存した。新規独立評価は日本語Wikipediaから取得し、意味判定はモデル名を伏せた単独assistant評価。\n\n[研究報告](https://github.com/4k29/4k29/blob/71d0be4/training/language/conversation-v2/prose-context-fit/REPORT.md) · [集計](https://github.com/4k29/4k29/blob/71d0be4/training/language/conversation-v2/prose-context-fit/TABLES.md) · [次の研究](https://github.com/4k29/4k29/blob/71d0be4/training/language/conversation-v2/prose-context-fit/NEXT_STRATEGY.md)\n"
+  },
+  {
+    "number": 139,
+    "title": "Compare Japanese lexical tokenizer with BPE3997 from fresh initialization",
+    "head": "2a447dd6fd666783effa5272b89e8836c84391fd",
+    "merge": "e6d825d7e6767cae88a499f0963cad486b8773f4",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 実測結果\n\n同じ人間執筆原文6,666,084 bytesで、8層11.23MモデルをA/Bとも新規初期化し、CPUで各1,794保持更新した。\n\n- 教師tokenはA 2,001,015、B 1,634,603。事前標本で短句の保持は0/21から17/21へ増えた。\n- 終端の独立32 familyの本文BPBはA 2.17815、B 2.22545。自然な新規一文・二文は各0/32、有害反復は両方32/32。LFだけの出力は16/32→32/32。\n- 自然なcaption補完は22/32→11/32。独立交差18対の両方向正解は0/18→1/18。\n- 正式採用はNo-Go。次はBと同じ語彙構築資料から作った通常BPEを対照に、分割規則の効果を分離する。\n\n## 証拠\n\n50%、75%、100%の完全checkpoint、原文座標と教師schedule、実optimizer ledger、無修正全文と個別判定、Git-only復元と別プロセス更新一致を保存。独立出典は日本語Wikipediaの固定版、意味判定はモデル名を伏せた単独assistant評価。\n\n[報告](https://github.com/4k29/4k29/blob/2a447dd/training/language/conversation-v2/prose-tokenizer/REPORT.md) · [測定表](https://github.com/4k29/4k29/blob/2a447dd/training/language/conversation-v2/prose-tokenizer/TABLES.md) · [次の研究](https://github.com/4k29/4k29/blob/2a447dd/training/language/conversation-v2/prose-tokenizer/NEXT_STRATEGY.md)\n"
+  },
+  {
+    "number": 140,
+    "title": "Train conventional BPE3997 on the lexical dictionary materials",
+    "head": "1ebe4711dc79b2381ef0030fa8f0acddbf172bdd",
+    "merge": "bf487072765dac9bcf51b26ccb1073c811a6a40d",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "PR #139のBと同じ15,048文書から通常byte BPE3997を作り、同じ6,666,084原文bytesでCを新規初期化から1,794更新した。独立32 familyの本文BPBはB 2.22545、C 2.45184。BのLFのみ32/32に対しCは0/32だが、Cは31件で文字列が循環し、残る1件は初手EOS。自然な一文・二文は両方0/32、自然なcaptionは11/32→6/32。正式採用はNo-Go。\n\nCの50%・75%・100%完全checkpoint、無修正生成、実更新帳簿、Git-only復元および別プロセス更新一致を保存した。\n\n[報告](https://github.com/4k29/4k29/blob/1ebe471/training/language/conversation-v2/prose-tokenizer-matched/REPORT.md) · [集計](https://github.com/4k29/4k29/blob/1ebe471/training/language/conversation-v2/prose-tokenizer-matched/TABLES.md)\n"
+  },
+  {
+    "number": 141,
+    "title": "Replicate tokenizer outcomes at a second common seed",
+    "head": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "merge": "d279aa492b908e48d89c158dc67318eb3bbb7799",
+    "anchor": "85ef8866f948f2e735d0f5025cf2e0af8d9528ef",
+    "ancestor": true,
+    "summary": "## 結果\n\nPR #139・#140と同じTokenizer、原文6,666,084 bytes、各1,794更新で、A/B/Cを初期化140801・dropout140802から再学習しました。\n\n- 本文BPBは2 seedともA、B、Cの順。B/C差は0.22639、0.22910 BPB。\n- BのLFのみは32/32から28/32。CのLFのみは両seedで0/32、文字列循環は31/32から25/32。\n- 自然なcaptionはA 22→20件、B 11→11件、C 6→7件。自然な一文・二文は全条件で各0/32。\n- 既閲覧32 familyを共通主評価に使用し、独立母語話者評価は未実施。正式採用はNo-Go。\n\n事前固定は `c7f5d7c`。個別判定、全語彙の固定履歴確率、無修正生成、更新台帳、9完全checkpointを保存しました。Git-only復元と898更新の別プロセス一致を確認しました。\n\n[報告](https://github.com/4k29/4k29/blob/research/prose-tokenizer-seeds/training/language/conversation-v2/prose-tokenizer-seeds/REPORT.md) · [比較表](https://github.com/4k29/4k29/blob/research/prose-tokenizer-seeds/training/language/conversation-v2/prose-tokenizer-seeds/TABLES.md) · [次の比較](https://github.com/4k29/4k29/blob/research/prose-tokenizer-seeds/training/language/conversation-v2/prose-tokenizer-seeds/NEXT_STRATEGY.md)\n"
+  }
+]
