@@ -45,6 +45,20 @@ def context_cases():
     enc,_,_=runner.tokenizer('A')
     dev=[r for r in common.read(ROOT/'DEV.json') if r['panel']=='independent']
     out=[]
+    groups=(
+        ('漆器','竹簡','エッチング','透かし'),
+        ('掃除機','スプーン','備長炭'),
+        ('オリーブ・オイル','パンプキンシードオイル','出汁'),
+        ('チャービル','マジョラム','オレガノ','実生','播種'),
+        ('サクソフォーン','金管楽器'),
+        ('長押','土蔵'),
+        ('聖母子と天使たち (マサイス)','デルフトの家の中庭',
+         'フローラ (レンブラント、エルミタージュ美術館)','青いドレスの少女','ヤコブを祝福するイサク (ホーファールト・フリンク)'),
+        ('ウーヒンゲン','オームデン'),
+        ('パーライト','春日鉱山 (鹿児島県)'),
+        ('OVice','GeoPort'),
+    )
+    label={f'ind:{title}':i for i,group in enumerate(groups) for title in group}
     for i,r in enumerate(dev):
         # Match by token length and by an observable topical category where possible.
         terms=lambda s:set(re.findall('[一-龯]{2,}|[ァ-ン]{2,}',s))
@@ -56,13 +70,16 @@ def context_cases():
         ordinary=[(j,p,t) for j,p,t in ordinary if len(t)+len(y)<=257]
         target=terms(r['prefix']+second)
         count=lambda p:len(target&terms(p['prefix']+p['gold']))
-        other=min(ordinary,key=lambda z:(abs(len(z[2])-len(x)),count(z[1]),z[1]['id']))
-        related=min(ordinary,key=lambda z:(-count(z[1]),abs(len(z[2])-len(x)),z[1]['id']))
+        group=label.get(r['id'])
+        related_pool=[z for z in ordinary if group is not None and label.get(z[1]['id'])==group]
+        other_pool=[z for z in ordinary if z not in related_pool]
+        other=min(other_pool,key=lambda z:(abs(len(z[2])-len(x)),count(z[1]),z[1]['id']))
+        related=min(related_pool or ordinary,key=lambda z:(abs(len(z[2])-len(x)),-count(z[1]),z[1]['id']))
         hist=dict(normal=x,short=[1]+enc(second),other=other[2],related=related[2])
         assert all(len(v)+len(y)<=257 for v in hist.values())
         out.append(dict(id=r['id'],x=hist,y=y,bytes=len(third.encode()),
                         alternate_id=other[1]['id'],related_id=related[1]['id'],
-                        related_shared_terms=count(related[1]),position={m:len(v)-1 for m,v in hist.items()}))
+                        related_same_group=bool(related_pool),related_shared_terms=count(related[1]),position={m:len(v)-1 for m,v in hist.items()}))
     return out
 
 @T.inference_mode()

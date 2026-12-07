@@ -36,10 +36,12 @@ def contexts(path):
     rows=common.read(path)
     result={}
     for mode in ('normal','short','other','related'):
-        vals=[r['logp'][mode] for r in rows]
-        bits=math.log(2)*sum(r['bytes'] for r in rows)
-        same=[r for r in rows if r['position'][mode]==r['position']['normal']]
-        result[mode]=dict(bpb=-sum(sum(v) for v in vals)/bits,
+        scored=[r for r in rows if mode!='related' or r['related_same_group']]
+        vals=[r['logp'][mode] for r in scored]
+        bits=math.log(2)*sum(r['bytes'] for r in scored)
+        same=[r for r in scored if r['position'][mode]==r['position']['normal']]
+        result[mode]=dict(n=len(scored),bpb=-sum(sum(v) for v in vals)/bits,
+            gain=sum(sum(r['logp']['normal'])-sum(r['logp'][mode]) for r in scored)/bits,
             onset={n:-sum(sum(v[:n]) for v in vals)/sum(min(n,len(v)) for v in vals) for n in (1,4,8)},
             same_count=len(same),
             same_gain=sum(sum(r['logp']['normal'])-sum(r['logp'][mode]) for r in same)/
@@ -119,7 +121,7 @@ def collect():
                          *[fmt(s['by_model'][m][h]) for m in ('A','B') for h in ('gold','A','B')]])
     out=['# 学習曲線と計算予算',
          table(['モデル','更新','教師','固定BPB','新規BPB','一文','二文','有害反復','LFのみ','数字循環','caption','caption BPB','交差両正解','CPU秒','wall秒'],rows),
-         '## 前文の入れ替え',table(['モデル','更新','正常BPB','短縮BPB','異話題BPB','共有語の多い別前文BPB','同長件数','同長でのBPB差','先頭1 NLL','先頭4 NLL','先頭8 NLL'],ctx),
+         '## 前文の入れ替え',table(['モデル','更新','正常BPB','短縮BPB','異話題BPB','同分野の別前文BPB','同長件数','同長でのBPB差','先頭1 NLL','先頭4 NLL','先頭8 NLL'],ctx),
          '## 共通参照の交差履歴',table(['A/B更新','範囲','参照窓','参照bytes','A採点 正解','A採点 A履歴','A採点 B履歴','B採点 正解','B採点 A履歴','B採点 B履歴'],hist)]
     common.output('TABLES.md').write_text('\n\n'.join(out)+'\n')
 
