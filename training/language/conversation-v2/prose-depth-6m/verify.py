@@ -14,7 +14,7 @@ def verify():
     for j,(left,right,batch) in enumerate(zip(a,b,schedule,strict=True),1):
         assert all(left[name]==right[name] for name in names),j
         x,y=runner.batch('B',batch)
-        assert (j,int(y.ne(0).sum()),int(x.ne(0).sum()),x.numel(),x.shape[1],batch['bytes'],batch['lr'])==tuple(
+        assert (j,int(y.ne(-100).sum()),int(x.ne(0).sum()),x.numel(),x.shape[1],batch['bytes'],batch['lr'])==tuple(
             right[name] for name in ('step','targets','nonpad','raw_positions','length','byte_count','lr'))
     assert sum(row['targets'] for row in b)==6001409
     assert b[-1]['cumulative']==20026673
