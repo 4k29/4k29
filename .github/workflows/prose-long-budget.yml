@@ -1,0 +1,47 @@
+name: One-pass 6M-target training evidence
+on:
+  push:
+    branches: [research/prose-long-budget]
+    paths: [training/language/conversation-v2/prose-long-budget/REPORT.md]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /training/dialogue/tokenizer.py
+            /training/language/round10/word_bpe.py
+            /training/language/model.py
+            /training/language/conversation-v2/new_tokenizer.py
+            /training/language/conversation-v2/eval_core.py
+            /training/language/conversation-v2/data/tokenizer.json
+            /training/language/conversation-v2/prose-depth/train.py
+            /training/language/conversation-v2/prose-context-fit/CROSSED.json
+            /training/language/conversation-v2/modern-corpus/next-foundation/WORD_BOUNDARY_DIAGNOSIS_PLAN.json
+            /training/language/conversation-v2/modern-corpus/next-foundation/corpus.jsonl.gz
+            /training/language/conversation-v2/modern-corpus/next-foundation/LICENSE_NOTICE.md
+            /training/language/conversation-v2/prose-document-context/DIAG-INDEPENDENT.json
+            /training/language/conversation-v2/prose-document-context/CAPTION_REFERENCES.json
+            /training/language/conversation-v2/prose-tokenizer/
+            /training/language/conversation-v2/prose-long-budget/
+            !**/part-*.bin
+      - name: Verify parent files
+        run: |
+          git fetch --depth=1 --filter=blob:none origin ec2743eddb523260b095f7ee8b42689a5e1fa3cd
+          git diff --exit-code ec2743eddb523260b095f7ee8b42689a5e1fa3cd HEAD -- . ':!training/language/conversation-v2/prose-long-budget/**' ':!.github/workflows/prose-long-budget.yml'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - working-directory: training/language/conversation-v2/prose-long-budget
+        run: |
+          sha256sum -c PLAN.sha256
+          python verify.py
+          python summary.py collect
+          git diff --exit-code
