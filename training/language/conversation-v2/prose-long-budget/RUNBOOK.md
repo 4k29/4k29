@@ -1,0 +1,7 @@
+# 再開と保存
+
+研究ディレクトリを含むsparse checkoutとPyTorch CPUを用いる。Gitには固定入力と全評価地点の分割stateを置く。execute.shは最新のローカルrolling stateを優先し、それがなければGitの最新の完全stateを読み直す。二重起動を避け、既存プロセスの状態を確認してから再開する。途中でrolling以後のledger行を再実行する場合は DISCARDED ファイルに再実行対象を移す。失われた作業環境でGitに未保存の更新は実行件数が不明になり得る。
+
+study.py train は予算曲線の更新番号・原文順・LR軌跡を変更せず再開する。全点の確定後、study.py scoreと同じコマンドにindependentを付けたものが回帰と新規評価をそれぞれ再計算する。diagnose.pyは完成後の固定前文対照を採点する。study.py witnessは200万地点から次の1更新を別プロセスで確かめ、保持数に含めない。
+
+ベンチマークは14更新で学習系列から分離。予想checkpointは約135 MB、5地点で約676 MB（転送時の圧縮前）。Git-only復元はmanifestとpart SHAおよび完全SHAを要求する。
