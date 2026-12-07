@@ -34,3 +34,5 @@ for ax in axes:
 fig.suptitle('One-pass Japanese foundation training')
 matplotlib.rcParams['svg.hashsalt']='one-pass-144'
 fig.savefig(ROOT/'LEARNING_CURVE.svg',metadata={'Date':None})
+svg=ROOT/'LEARNING_CURVE.svg'
+svg.write_text('\n'.join(line.rstrip() for line in svg.read_text().splitlines())+'\n')
