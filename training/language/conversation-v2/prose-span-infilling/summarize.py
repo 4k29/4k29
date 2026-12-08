@@ -47,8 +47,10 @@ def restore_record(args):
 def restoration(path,decisions):
     rows=common.read(path)
     result={}
-    for split in ('all','4-16','1-3','katakana','noun_compound','mixed_phrase'):
-        subset=[r for r in rows if split in ('all',r['band'],r['kind'])]
+    types={(r['id'],r['band']):r['semantic_kind'] for r in common.read(ROOT/'PROBE_TYPES.json')}
+    for split in ('all','4-16','1-3','katakana','noun_compound','mixed_phrase',
+                  *sorted(set(types.values()))):
+        subset=[r for r in rows if split in ('all',r['band'],r['kind'],types[r['id'],r['band']])]
         stats=Counter()
         for r in subset:
             if r['exact']:
