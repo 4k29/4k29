@@ -3,7 +3,7 @@
 ```bash
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
 sha256sum -c PLAN.sha256
-python verify.py
+python shared_tokenizer.py verify.py
 python summarize.py collect
 git diff --exit-code
 ```
@@ -13,3 +13,5 @@ git diff --exit-code
 開始前の更新を保持台帳から分離した。単体比較の最初の試行では表示lossをPythonの倍精度除算で計算したため、FP32の表示lossとの一致条件を満たさなかった。保持学習前にFP32表記へ統一し、同じ入力で重み・Adam・RNG digestと表示lossの一致を確認した。最初の2捨て更新に続き、正常系照合2更新と、分散64バッチの速度計測64更新を行った。[計測台帳](BENCHMARK.json)
 
 基盤学習の出典、著作権、原文バイト座標、EOS規則はPR #144から継承。今回の評価候補は別途隔離し、出典と固定版をDEVに保存した。過去DEVと重なるfamilyを除外し、正規化20文字と原文履歴を照会した。新規評価用の非Wikipedia出典は確保できなかった。[原文出典](../prose-long-budget/DATA.md) [評価監査](DEV_AUDIT.json)
+
+共通BPEの研究ラベルBを既存ランナーの別語彙ラベルBと区別するため、復元・評価コマンドは `shared_tokenizer.py` を通す。保持学習が使用した教師・モデル・学習コードとPLAN SHAは同じままである。初回のB復元確認は別語彙名を探して停止したため、共通語彙を明示する起動ラッパーを追加した。

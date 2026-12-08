@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 py=${PYTHON:-/workspace/gv-venv/bin/python}
 mkdir -p logs
-mapfile -t points < <("$py" study.py points)
+mapfile -t points < <("$py" shared_tokenizer.py study.py points)
 save() {
     git add --sparse -- "$@"
     if ! git diff --cached --quiet; then git commit -m "$message"; fi
@@ -25,18 +25,18 @@ if [[ ! -f RESUME.json ]]; then
         message="Archive complete infilling checkpoint at update $k" save "artifacts/B-$k"
     done
     wait "$pid"
-    "$py" study.py witness
+    "$py" shared_tokenizer.py study.py witness
     shopt -s nullglob
     message='Record optimizer ledger and exact separate-process resume' save B-LEDGER.jsonl RESUME.json DISCARDED-*.json
 fi
 for k in 0 "${points[@]}"; do
-    "$py" evaluate.py B "$k"
+    "$py" shared_tokenizer.py evaluate.py B "$k"
     message="Save B model outputs at update $k" save EVAL-B-"$k".json.gz EVAL-B-"$k"-*.json.gz \
         CROSS-B-"$k".json.gz RESTORE-B-"$k".json.gz CONTEXT-B-"$k".json.gz
     case "$k" in
         0|454|909|1818|3634|5476)
-            "$py" evaluate.py A "$k"
-            "$py" evaluate.py history "$k" "$k"
+            "$py" shared_tokenizer.py evaluate.py A "$k"
+            "$py" shared_tokenizer.py evaluate.py history "$k" "$k"
             message="Save A and shared-history evidence at update $k" save EVAL-A-"$k"-independent.json.gz \
                 RESTORE-A-"$k".json.gz CONTEXT-A-"$k".json.gz HISTORY-"$k"-"$k".json.gz
             ;;
