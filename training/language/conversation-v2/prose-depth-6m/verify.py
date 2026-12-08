@@ -1,9 +1,10 @@
 """Check the preserved teacher program, full states, and raw inference evidence."""
 import hashlib
+import sys
 
 from study import PARENT, ROOT, common, inputs, records, runner, saves, witness
 
-def verify():
+def verify(training_only=False):
     budget,schedule=inputs()
     steps=budget['points']
     assert hashlib.sha256((ROOT/'PLAN.json').read_bytes()).hexdigest()==(ROOT/'PLAN.sha256').read_text().split()[0]
@@ -36,6 +37,9 @@ def verify():
             runner.ROOT=before
     evidence=common.read(ROOT/'RESUME.json')
     assert evidence['digest']==b[evidence['step']-1]['digest']
+    if training_only:
+        print('Shared schedule and 11 complete Git archives verified.')
+        return
     witness()
     _,pieces,_=runner.tokenizer('A')
     keys=('id','prefix_bytes','gold_bytes','prefix','target')
@@ -57,4 +61,4 @@ def verify():
     print('Shared schedule, 11 Git-only checkpoints, deterministic resume and full output bytes verified.')
 
 if __name__=='__main__':
-    verify()
+    verify(training_only='--training-only' in sys.argv)
