@@ -4,7 +4,7 @@
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
 sha256sum -c PLAN.sha256
 python shared_tokenizer.py verify.py
-          python shared_tokenizer.py resume_check.py 1818
+python shared_tokenizer.py resume_check.py 1818
 python summarize.py collect
 git diff --exit-code
 ```
@@ -16,3 +16,5 @@ git diff --exit-code
 基盤学習の出典、著作権、原文バイト座標、EOS規則はPR #144から継承。今回の評価候補は別途隔離し、出典と固定版をDEVに保存した。過去DEVと重なるfamilyを除外し、正規化20文字と原文履歴を照会した。新規評価用の非Wikipedia出典は確保できなかった。[原文出典](../prose-long-budget/DATA.md) [評価監査](DEV_AUDIT.json)
 
 共通BPEの研究ラベルBを既存ランナーの別語彙ラベルBと区別するため、復元・評価コマンドは `shared_tokenizer.py` を通す。保持学習が使用した教師・モデル・学習コードとPLAN SHAは同じままである。初回のB復元確認は別語彙名を探して停止したため、共通語彙を明示する起動ラッパーを追加した。
+
+1,819更新目の照合は、最初の共通語彙ラッパー付き試行でdigestが一致しなかった。復元stateの参照を保持し、更新と判定だけを行う別プロセスの照合コマンドでは、独立した再実行で保持台帳のdigestおよび損失、勾配norm、更新量が一致した。CIもこの手順を使う。最初の不一致の原因は同定できておらず、呼出し経路が異なる場合のビット一致は主張しない。
