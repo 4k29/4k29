@@ -1,0 +1,30 @@
+name: Multiple continuations audit
+on:
+  pull_request:
+    paths:
+      - 'training/language/conversation-v2/prose-multiple-continuations/**'
+      - '.github/workflows/prose-multiple-continuations.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /training/language/conversation-v2/prose-multiple-continuations/
+            /training/language/conversation-v2/modern-corpus/next-foundation/corpus.jsonl.gz
+            /training/language/conversation-v2/modern-corpus/next-foundation/LICENSE_NOTICE.md
+            /training/language/conversation-v2/prose-long-budget/NEW-CANDIDATES.json.gz
+            /training/language/conversation-v2/prose-long-budget/PROVENANCE.json.gz
+            /training/language/conversation-v2/prose-long-budget/PLAN.json
+            /training/language/conversation-v2/data/tokenizer.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -B training/language/conversation-v2/prose-multiple-continuations/verify.py
