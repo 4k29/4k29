@@ -87,7 +87,7 @@ def final():
     for path in ROOT.glob('EVAL-*.json.gz'):
         for r in common.read(path):
             assert b''.join(pieces[t] for t in r['tokens']).hex()==r['rawBytesHex']
-    print(evidence,'Git-only restoration and exact optimizer replay OK.')
+    print(evidence,'Git-only restoration and retained replay receipt verified.')
 
 if __name__=='__main__':
     if '--preflight' in sys.argv:

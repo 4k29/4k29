@@ -15,8 +15,10 @@ def main():
          replay={x:replay[x] for x in keys},digest=runner.helpers['digest'](model,opt),
          original_digest=original.get('digest'),threads=T.get_num_threads())
     print(json.dumps(result),flush=True)
+    if '--measure' in sys.argv:
+        return
     assert result['original_digest']==result['digest'] and result['retained']==result['replay']
-    if len(sys.argv)>2:
+    if '--record' in sys.argv:
         common.save(f'RESUME-{k}.json',result)
         common.save('RESUME.json',dict(step=k+1,digest=result['digest'],discarded=1))
 
