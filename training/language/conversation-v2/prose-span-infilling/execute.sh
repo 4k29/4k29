@@ -29,7 +29,8 @@ if [[ ! -f RESUME.json ]]; then
     shopt -s nullglob
     message='Record optimizer ledger and exact separate-process resume' save B-LEDGER.jsonl RESUME.json DISCARDED-*.json
 fi
-for k in 0 "${points[@]}"; do
+for k in 5476 0 "${points[@]}"; do
+    if [[ $k == 5476 && -f HISTORY-5476-5476.json.gz ]]; then continue; fi
     "$py" shared_tokenizer.py evaluate.py B "$k"
     message="Save B model outputs at update $k" save EVAL-B-"$k".json.gz EVAL-B-"$k"-*.json.gz \
         CROSS-B-"$k".json.gz RESTORE-B-"$k".json.gz CONTEXT-B-"$k".json.gz
