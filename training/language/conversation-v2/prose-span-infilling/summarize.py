@@ -13,10 +13,13 @@ review=runpy.run_path(str(OLD/'assess.py'))
 legacy=runpy.run_path(str(OLD/'summarize.py'))
 fmt,table=legacy['fmt'],legacy['table']
 
-def blind_restore():
+def blind_restore(scope=None):
     import random
     cases={}
     for path in sorted(ROOT.glob('RESTORE-*.json.gz')):
+        if scope is not None and path.name not in {*[f'RESTORE-{a}-5476.json.gz' for a in 'AB'],
+                                                   f'RESTORE-B-{scope}.json.gz'}:
+            continue
         for r in common.read(path):
             key=restore_key(r)
             if r['exact'] or not r['strictUtf8'] or r['nonEosContainsSpecialTokens'] or not r['text'].strip():
@@ -212,6 +215,6 @@ if __name__=='__main__':
     elif cmd=='pending':
         print({p:len(review['pending'](p)) for p in ('legacy','independent')})
     elif cmd=='blind-restore':
-        blind_restore()
+        blind_restore(*args)
     elif cmd=='record-restore':
         restore_record(args)
