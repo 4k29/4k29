@@ -14,7 +14,7 @@ save() {
     done
     return 1
 }
-if [[ ! -f RESUME.json ]]; then
+if [[ ${1:-} != evaluate-only && ! -f RESUME.json ]]; then
     "$py" -u study.py train >>logs/train.log 2>&1 &
     pid=$!
     for k in "${points[@]}"; do
