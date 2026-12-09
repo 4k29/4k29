@@ -37,7 +37,9 @@ for k in 5476 0 "${points[@]}"; do
     case "$k" in
         0|454|909|1818|3634|5476)
             "$py" shared_tokenizer.py evaluate.py A "$k"
-            "$py" shared_tokenizer.py evaluate.py history "$k" "$k"
+            if [[ ! -f HISTORY-$k-$k.json.gz ]]; then
+                "$py" shared_tokenizer.py evaluate.py history "$k" "$k"
+            fi
             message="Save A and shared-history evidence at update $k" save EVAL-A-"$k"-independent.json.gz \
                 RESTORE-A-"$k".json.gz CONTEXT-A-"$k".json.gz HISTORY-"$k"-"$k".json.gz
             ;;

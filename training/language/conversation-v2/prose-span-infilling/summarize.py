@@ -1,6 +1,7 @@
 """Aggregate blinded judgements and independently reproducible numeric metrics."""
 import json
 import math
+import re
 import runpy
 import statistics
 import sys
@@ -92,6 +93,10 @@ def generation(path,ratings):
         vals['lf_only']=sum(bool(raw:=bytes.fromhex(r['rawBytesHex'])) and not raw.strip(b'\n') for r in data)
         vals['space_only']=sum(bool(raw:=bytes.fromhex(r['rawBytesHex'])) and not raw.strip(b' ') for r in data)
         vals['first_eos']=sum(r['tokens']==[2] for r in data)
+        vals['digit_loop']=sum(bool(re.search(r'[0-9０-９]{8,}|(?:19年[)、]?[、]?){3,}',r['text'] or ''))
+                             for r in data)
+        vals['phrase_loop']=sum(bool(p['repeat'] and len(p['repeat']['unit'])>1
+                  and re.search('[一-龯ぁ-んァ-ン]',p['repeat']['unit'])) for p in vals['positions'])
         panels[tag]=vals
     return panels
 
@@ -141,7 +146,10 @@ def collect():
     decisions=common.read(ROOT/'RESTORE_REVIEW.json')
     previous=common.read(PARENT/'CASES.json')
     cap_reference=common.read(BASE/'prose-document-context/CAPTION_REFERENCES.json')
-    cap_reference['PR144_26']={'ids':[r for r,v in previous['EVAL-A-5476.json.gz'].items() if 'c' in v['tags']]}
+    old_captions=common.read(PARENT/'EVAL-A-5476.json.gz')
+    cap_reference['PR144_26']={'ids':[r['id'] for r in old_captions if r['panel']=='caption' and
+                                     'c' in previous['EVAL-A-5476.json.gz'][r['id']]['tags']]}
+    assert len(cap_reference['PR144_26']['ids'])==26
     groups={}
     for arm,source,steps in [('A',PARENT,POINTS),('B',ROOT,[0,*points()])]:
         ledger=[json.loads(x) for x in (source/f'{arm}-LEDGER.jsonl').read_text().splitlines()]
@@ -187,7 +195,7 @@ def collect():
                 fmt(z['bpb']),z['labels'].get('one',0),z['labels'].get('two',0),z['labels'].get('r',0),
                 z['special_marker'],len(v['fixed']['caption']['caption_ids']),v['cross']['counts']['both']])
             cols=p['conditions']
-            rc.append([arm,k,p['n'],p['labels'].get('exact',0),p['labels'].get('plausible',0),p['labels'].get('unreviewed',0),
+            rc.append([arm,k,p['n'],p['labels'].get('exact',0),'—' if p['labels'].get('unreviewed',0) else p['labels'].get('plausible',0),p['labels'].get('unreviewed',0),
                 *[fmt(cols[m]['bpb']) for m in ('correct','other','short','left','right')]])
             context_rows.append([arm,k,*[fmt(c[m]['bpb']) for m in ('normal','other','short')],
                 c['other']['exact_length'],fmt(c['other']['same_gain']),*[fmt(c['normal']['onset'][n]) for n in (1,4,8)]])
