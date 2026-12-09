@@ -25,9 +25,9 @@ if [[ ${1:-} != evaluate-only && ! -f RESUME.json ]]; then
         message="Archive complete infilling checkpoint at update $k" save "artifacts/B-$k"
     done
     wait "$pid"
-    "$py" shared_tokenizer.py study.py witness
+    "$py" shared_tokenizer.py resume_check.py 1818 --record
     shopt -s nullglob
-    message='Record optimizer ledger and exact separate-process resume' save B-LEDGER.jsonl RESUME.json DISCARDED-*.json
+    message='Record optimizer ledger and exact separate-process resume' save B-LEDGER.jsonl RESUME.json RESUME-1818.json DISCARDED-*.json
 fi
 for k in 5476 0 "${points[@]}"; do
     if [[ $k == 5476 && -f HISTORY-5476-5476.json.gz ]]; then continue; fi

@@ -4,6 +4,7 @@
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
 sha256sum -c PLAN.sha256
 python shared_tokenizer.py verify.py
+          python shared_tokenizer.py resume_check.py 1818
 python summarize.py collect
 git diff --exit-code
 ```

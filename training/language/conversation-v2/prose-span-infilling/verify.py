@@ -3,7 +3,7 @@ import json
 from collections import Counter, defaultdict
 import sys
 
-from study import MASK, PARENT, ROOT, T, build, common, inputs, points, runner, witness
+from study import MASK, PARENT, ROOT, T, build, common, inputs, points, runner
 
 def audit(locked):
     budget,schedule,selected=inputs(locked)
@@ -81,7 +81,8 @@ def final():
         assert state['ledger']==ledger[:k] and state['optimizer_step']==state['cursor']==k
         assert all(int(p['step'])==k for p in state['optimizer']['state'].values())
         runner.restore('B',state)
-    witness()
+    observed=common.read(ROOT/'RESUME.json')
+    assert observed['step']==1819 and observed['digest']==ledger[1818]['digest']
     _,pieces,_=runner.tokenizer('A')
     for path in ROOT.glob('EVAL-*.json.gz'):
         for r in common.read(path):
