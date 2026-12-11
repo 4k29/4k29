@@ -1,0 +1,38 @@
+name: Revision continuations audit
+on:
+  pull_request:
+    paths:
+      - 'training/language/conversation-v2/prose-revision-continuations/**'
+      - '.github/workflows/prose-revision-continuations.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /GOAL.md
+            /training/dialogue/tokenizer.py
+            /training/language/round10/word_bpe.py
+            /training/language/conversation-v2/new_tokenizer.py
+            /training/language/conversation-v2/data/tokenizer.json
+            /training/language/conversation-v2/prose-revision-continuations/
+            /training/language/conversation-v2/prose-multiple-continuations/CANDIDATES.json
+            /training/language/conversation-v2/prose-multiple-continuations/REVIEW.json
+            /training/language/conversation-v2/prose-multiple-continuations/verify_start.py
+            /training/language/conversation-v2/modern-corpus/next-foundation/corpus.jsonl.gz
+            /training/language/conversation-v2/prose-long-budget/NEW-CANDIDATES.json.gz
+            /training/language/conversation-v2/prose-long-budget/PROVENANCE.json.gz
+            /training/language/conversation-v2/prose-long-budget/DEV.json
+            /training/language/conversation-v2/prose-depth-6m/DEV.json
+            /training/language/conversation-v2/prose-span-infilling/DEV.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -B training/language/conversation-v2/prose-revision-continuations/verify.py
