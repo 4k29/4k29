@@ -5,6 +5,7 @@ const shots = [...photos.querySelectorAll('.shot')]
 const logo = photos.querySelector('h1')
 const counter = photos.querySelector('.readout')
 const down = photos.querySelector('.down')
+const header = document.querySelector('header')
 const writing = document.querySelector('#writing')
 const track = writing.querySelector('.topics')
 const notes = [...track.children]
@@ -19,6 +20,7 @@ let unit, travel, start, distance, pending
 function measure(){
   root.classList.toggle('film',!reduced.matches)
   if(reduced.matches){
+    paint()
     for(const node of [writing,track,logo,...scenes,...shots,...shots.map(a=>a.firstElementChild)]){
       node.removeAttribute('style')
       node.inert=false
@@ -34,6 +36,9 @@ function measure(){
 }
 function paint(){
   pending=false
+  const rect=writing.getBoundingClientRect()
+  const middle=header.offsetHeight/2
+  header.classList.toggle('paper',rect.top<=middle&&rect.bottom>middle)
   if(reduced.matches) return
   const t=scrollY/unit
   const city=ramp(t,.15,1.06)
@@ -66,13 +71,14 @@ function paint(){
   }
   counter.firstElementChild.textContent='0'+(current+1)
   counter.style.setProperty('--progress',.25+.75*clamp(t/4.5))
-  down.hash=['city','sky','night','writing'][current]
+  const next=['#city','#sky','#night','#writing'][current]
+  if(down.hash!==next) down.hash=next
   const progress=clamp((scrollY-start)/distance)
   track.style.transform='translateX('+(-travel*progress)+'px)'
   writing.style.setProperty('--position',.12+.88*progress)
 }
 addEventListener('scroll',()=>{
-  if(!pending&&!reduced.matches){pending=true;requestAnimationFrame(paint)}
+  if(!pending){pending=true;requestAnimationFrame(paint)}
 },{passive:true})
 addEventListener('resize',measure)
 addEventListener('pageshow',measure)

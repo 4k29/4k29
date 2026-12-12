@@ -14,12 +14,14 @@ h1,h2,h3,p {margin:0}
 header,nav,.links,.col,.external,footer,.controls,.controls>div,.readout {display:flex;align-items:center}
 header,.col,footer,.controls {justify-content:space-between}
 header,footer {padding:clamp(12px,3vh,36px) var(--edge);font-size:clamp(13px,1.15vw,18px)}
-header {position:fixed;inset:0 0 auto;z-index:5;mix-blend-mode:difference;pointer-events:none}
+header {position:fixed;inset:0 0 auto;z-index:5;text-shadow:0 1px 5px #000a;pointer-events:none}
+header.paper {color:#141414;text-shadow:none}
+.film #photos .stage:after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0009,transparent 19%,transparent 81%,#0008)}
 header>a {font-weight:700}
 header a,footer a,.external {line-height:44px;pointer-events:auto}
 nav,.links {gap:clamp(16px,3vw,60px)}
 nav a:hover,header>a:hover,footer a:hover {text-decoration:underline;text-underline-offset:5px}
-.stage {position:relative;overflow:hidden}
+.stage {position:relative;overflow:hidden;overflow:clip}
 .shot {display:block;overflow:hidden;cursor:zoom-in}
 .shot img {height:100%;object-fit:cover}
 .shot:focus-visible {outline-offset:-6px}
@@ -36,11 +38,11 @@ h1 {position:absolute;top:61%;left:50%;width:min(49vw,78vh);transform:translate(
 .film #photos {height:calc(4.5 * var(--unit) + var(--screen))}
 .film .scene {position:absolute;inset:0;pointer-events:none}
 .film .shot {pointer-events:auto}
-.film .readout,.film .down {display:flex;position:absolute;bottom:clamp(18px,4vh,60px);height:48px;align-items:center;mix-blend-mode:difference}
+.film .readout,.film .down {display:flex;position:absolute;bottom:clamp(18px,4vh,60px);height:48px;align-items:center;text-shadow:0 1px 5px #000a;z-index:2}
 .readout {gap:12px;left:var(--edge);font:13px ui-monospace,monospace}
 .readout i {width:clamp(65px,10vw,200px);height:1px;background:#ffffff70}
 .readout i:after {content:"";display:block;background:white;height:100%;transform-origin:left;transform:scaleX(var(--progress,.25))}
-.down {right:var(--edge);width:48px;justify-content:center;border:1px solid #fff9;border-radius:50%}
+.down {right:var(--edge);width:48px;justify-content:center;border:1px solid #fffc;border-radius:50%}
 .down svg {width:24px;transition:transform .3s}
 .down:hover svg {transform:translateY(4px)}
 #city,#sky,#night {position:absolute;pointer-events:none}
@@ -62,7 +64,7 @@ h1 {position:absolute;top:61%;left:50%;width:min(49vw,78vh);transform:translate(
 .film .meter {height:1px;background:#ccc}
 .meter:after {content:"";display:block;height:100%;background:#111;transform-origin:left;transform:scaleX(var(--position,.15))}
 #profile {height:var(--screen);position:relative;display:grid;align-content:center;justify-items:center;gap:8vh;background:#111 url("../../assets/img_4366.webp") center 56%/cover;isolation:isolate}
-#profile:before {content:"";position:absolute;inset:0;background:#07080773;z-index:-1}
+#profile:before {content:"";position:absolute;inset:0;background:#07080783;z-index:-1}
 #profile h2 {width:min(72vw,115vh)}
 .links .external {font-size:clamp(16px,2vw,40px)}
 footer {position:absolute;bottom:0;width:100%}
@@ -96,4 +98,7 @@ html:has(dialog[open]) {overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce) {
   * {transition:none!important}
+  header {background:#111}
+  header.paper {background:var(--paper)}
+  #writing {scroll-margin-top:80px}
 }
