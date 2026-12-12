@@ -1,0 +1,37 @@
+name: MTP 6M
+on:
+  pull_request:
+    paths:
+      - 'training/language/conversation-v2/prose-mtp/**'
+      - '.github/workflows/prose-mtp.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /training/language/model.py
+            /training/dialogue/tokenizer.py
+            /training/language/round10/word_bpe.py
+            /training/language/conversation-v2/*.py
+            /training/language/conversation-v2/data/tokenizer.json
+            /training/language/conversation-v2/prose-tokenizer/*.py
+            /training/language/conversation-v2/prose-depth/train.py
+            /training/language/conversation-v2/prose-long-budget/*
+            !**/artifacts/
+            /training/language/conversation-v2/prose-mtp/
+            /training/language/conversation-v2/prose-mtp/artifacts/*/checkpoint.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install torch numpy --index-url https://download.pytorch.org/whl/cpu
+      - working-directory: training/language/conversation-v2/prose-mtp
+        run: |
+          python -B verify.py
+          python -B replay.py
