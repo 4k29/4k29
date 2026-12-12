@@ -23,13 +23,13 @@ export async function createDepth(toggle) {
         uv = vec2((gl_VertexID<<1)&2,gl_VertexID&2);
         gl_Position = vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);
       } else {
-        uv = (vec2(gl_VertexID%384,gl_VertexID/384)+.5)/384.;
+        uv = (vec2(gl_VertexID%256,gl_VertexID/256)+.5)/256.;
         float d = texture(relief,uv).r;
         vec2 p = (uv-.5)*vec2(2.,-2.);
-        vec2 angle = vec2(.36,-.17)+view*vec2(.85,-.68);
-        vec2 cloud = p*(.72+.16*d)*cos(angle) + sin(angle)*(d-.42)*.86;
+        vec2 angle = vec2(.39,-.19)+view*vec2(.85,-.68);
+        vec2 cloud = p*(.72+.16*d)*cos(angle) + sin(angle)*(d-.42)*.76;
         gl_Position = vec4(mix(p,cloud,spread),-d,1.);
-        gl_PointSize = max(1.,size*(1.4-.72*spread));
+        gl_PointSize = max(1.,size*(1.35-.90*spread));
       }
     }`)
   attach(gl.FRAGMENT_SHADER,`
@@ -41,7 +41,7 @@ export async function createDepth(toggle) {
     void main(){
       if(spread > 0.){
         vec3 rgb = texture(photo,uv).rgb;
-        color = vec4(mix(rgb,sqrt(rgb)*1.28+.12,spread),1.);
+        color = vec4(mix(rgb,sqrt(rgb)*1.12+.10,spread),1.);
       } else {
         vec2 base = (uv-.5)*.95+.5;
         float d = texture(relief,base).r;
@@ -86,7 +86,7 @@ export async function createDepth(toggle) {
     gl.uniform2f(view,x,y)
     gl.uniform1f(spread,amount)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    if(amount) gl.drawArrays(gl.POINTS,0,384*384)
+    if(amount) gl.drawArrays(gl.POINTS,0,256*256)
     else gl.drawArrays(gl.TRIANGLES,0,3)
     if(Math.abs(tx-x)+Math.abs(ty-y)>.002 || amount!==goal) request()
   }
@@ -132,7 +132,7 @@ export async function createDepth(toggle) {
       canvas.width=Math.round(photo.width*scale)
       canvas.height=Math.round(photo.height*scale)
       gl.viewport(0,0,canvas.width,canvas.height)
-      gl.uniform1f(size,Math.max(canvas.width,canvas.height)/384)
+      gl.uniform1f(size,Math.max(canvas.width,canvas.height)/256)
       textures[0](photo)
       textures[1](map)
       img.after(canvas)
