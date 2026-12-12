@@ -43,6 +43,7 @@ for(const width of [1440,390,820,320,1024,740]){
  await page.goto(base.replace('01','03')+'?w='+width)
  await page.evaluate(()=>document.fonts.ready)
  await save('map')
+ assert.equal(await page.locator('main a:visible').count(),5)
  await page.locator('#n4').click()
  await save('article')
  assert((await page.locator('.center').getAttribute('href')).includes('tecirc/notes/'))
@@ -56,6 +57,7 @@ for(const width of [1440,390,820,320,1024,740]){
  assert.equal(await page.locator('main a:visible').count(),18)
  await page.locator('#n2').click()
  await save('portrait')
+ assert.equal(await page.locator('main a:visible').count(),5)
  assert(!await page.locator('#viewer').isVisible())
  await page.mouse.move(width/2,height/2)
  await page.mouse.wheel(0,100)
@@ -69,6 +71,7 @@ for(const width of [1440,390,820,320,1024,740]){
  await page.waitForTimeout(600)
  for(let i=0;i<18;i++){
    await page.keyboard.press('ArrowDown')
+   assert.equal(await page.locator('main a:visible').count(),5)
    const check=await page.evaluate(()=>[...document.querySelectorAll('main a:not([hidden])')].every(a=>{
      const b=a.getBoundingClientRect()
      return b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight
@@ -76,6 +79,16 @@ for(const width of [1440,390,820,320,1024,740]){
    assert(check,'overflow '+width+' '+i)
  }
  await page.emulateMedia({reducedMotion:'no-preference'})
+ if(width===390){
+   await page.evaluate(()=>{
+     for(const [kind,y] of [['touchstart',420],['touchend',150]]){
+       const map=document.querySelector('main')
+       const t=new Touch({identifier:2,target:map,clientX:170,clientY:y})
+       map.dispatchEvent(new TouchEvent(kind,{touches:kind==='touchstart'?[t]:[],changedTouches:[t]}))
+     }
+   })
+   assert.equal(await page.locator('.center').getAttribute('id'),'n5')
+ }
  console.log('PASS 03',width)
 }
 console.log('ERRORS',errors)
