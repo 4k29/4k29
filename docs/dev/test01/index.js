@@ -23,6 +23,9 @@ function paint(force=false){
   const next=items.indexOf(order[slot])
   if(next!==active||force){
     active=next
+    const view=pinned>=0 ? (pinned+1)+'+'+(active+1) : String(active+1)
+    const hash=active===0&&pinned<0?'':'#view='+view
+    if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash)
     for(const list of [strip,sheet]){
       Array.from(list.children).forEach((button,i)=>{
         if(i===active)button.setAttribute('aria-current','true')
@@ -118,6 +121,34 @@ document.addEventListener('keydown',e=>{
   if(reel.contains(e.target)&&e.target!==reel)items[next].firstElementChild.focus({preventScroll:true})
   jump(next,Math.abs(next-active)===1)
 })
+// Preserve the browser's scrolling and momentum. If a short wheel notch snaps
+// back to its starting frame, finish the requested step after it settles.
+let gesture
+reel.addEventListener('wheel',event=>{
+  if(event.ctrlKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return
+  if(!gesture)gesture={from:active,amount:0}
+  gesture.amount+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?reel.clientHeight:1)
+  clearTimeout(gesture.timeout)
+  gesture.timeout=setTimeout(()=>{
+    const {from,amount}=gesture
+    gesture=null
+    if(active!==from||Math.abs(amount)<42||document.querySelector('dialog[open]'))return
+    const candidate=order[order.indexOf(items[from])+Math.sign(amount)]
+    if(candidate)jump(items.indexOf(candidate),true)
+  },230)
+},{passive:true})
+function restore(){
+  const match=location.hash.match(/^#view=(\d+)(?:\+(\d+))?$/)
+  if(!match)return
+  const first=Number(match[1])-1
+  const second=Number(match[2])-1
+  if(!items[first])return
+  const pair=items[second]&&second!==first
+  togglePin(pair?first:-1)
+  jump(pair?second:first)
+}
+restore()
+addEventListener('hashchange',restore)
 new ResizeObserver(()=>jump(active)).observe(reel)
 reduced.addEventListener('change',()=>paint(true))
 paint(true)

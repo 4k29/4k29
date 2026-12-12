@@ -19,10 +19,10 @@ section {height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:re
 .shot img {height:100%;object-fit:cover;object-position:55% 50%}
 #item-10 img {object-position:65% 50%}
 .note {color:#171715;background:white;gap:4cqw;padding:5cqw}
-.note img {width:min(48cqw,78cqh);height:auto;aspect-ratio:1;object-fit:contain}
-.note div {width:35cqw}
+.note img {width:min(48cqw,78cqh);height:auto;aspect-ratio:1;object-fit:cover}
+.note div {width:38cqw}
 .note span {font-size:clamp(13px,1.35cqw,22px)}
-.note h2 {font-size:clamp(18px,min(3.1cqw,7cqh),68px);line-height:1.38;letter-spacing:-.045em;margin-top:.6em;text-wrap:balance}
+.note h2 {font-size:clamp(18px,min(3.1cqw,7cqh),68px);line-height:1.38;line-break:strict;letter-spacing:-.045em;margin-top:.6em;text-wrap:balance}
 .note:hover span {text-decoration:underline;text-underline-offset:4px}
 @container (aspect-ratio < 1.12) {
   .note {flex-direction:column;gap:0}
@@ -35,7 +35,7 @@ aside:after {content:"";position:absolute;inset:0;border:2px solid var(--accent)
 @keyframes open {from {clip-path:inset(0 100% 0 0)}to {clip-path:inset(0)}}
 nav,.strip,.actions,.compare,.links,.external,.controls,.controls>div {display:flex;align-items:center}
 nav {height:var(--tray);gap:clamp(12px,3vw,68px);padding:0 clamp(16px,2.6vw,66px);justify-content:space-between}
-.identity {width:clamp(68px,6.3vw,132px);flex:none}
+.identity {position:relative;width:clamp(68px,6.3vw,132px);flex:none}
 .strip {flex:1;min-width:0;position:relative;overflow-x:auto;scrollbar-width:none;padding:9px 3px;gap:clamp(4px,.4vw,9px);height:100%}
 .strip button {flex:1 0 32px;min-width:0;height:68%;min-height:40px;position:relative;transition:transform .25s}
 .strip img,.sheet img {height:100%;object-fit:cover;position:absolute;inset:0}
@@ -92,4 +92,13 @@ dialog::backdrop {background:#000b}
 @media(prefers-reduced-motion:reduce) {
   * {transition:none!important;animation:none!important}
   .reel {scroll-snap-type:y proximity}
+}
+
+.identity:after {content:"+";font:14px Arial;position:absolute;right:-12px;top:1px}
+@media(max-width:900px) { .identity:after {right:-10px;top:3px} }
+@container (aspect-ratio < 1.12) {
+  .note img {width:min(86cqw,55cqh)}
+}
+@container (height < 360px) {
+  .note h2 {font-size:clamp(14px,4.6cqh,16px)}
 }
