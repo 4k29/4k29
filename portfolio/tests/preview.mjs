@@ -36,6 +36,7 @@ for(const width of [1440,390,820,320,1024,740]){
  await page.locator('nav a').last().click()
  await save('end')
  await page.emulateMedia({reducedMotion:'reduce'})
+ await page.waitForFunction(()=>!document.documentElement.classList.contains('film'))
  assert.equal(await page.locator('.shot:visible').count(),9)
  await page.emulateMedia({reducedMotion:'no-preference'})
  console.log('PASS 02',width)
@@ -65,6 +66,7 @@ for(const width of [1440,390,820,320,1024,740]){
  assert.equal(await page.locator('.center').getAttribute('id'),'n4')
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await page.emulateMedia({reducedMotion:'reduce'})
+ await page.waitForTimeout(600)
  for(let i=0;i<18;i++){
    await page.keyboard.press('ArrowDown')
    const check=await page.evaluate(()=>[...document.querySelectorAll('main a:not([hidden])')].every(a=>{
