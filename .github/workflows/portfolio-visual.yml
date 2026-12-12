@@ -1,0 +1,21 @@
+name: Portfolio visual check
+on:
+  push:
+    branches: [design/portfolio-depth]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: |
+            docs
+            portfolio/tests
+          persist-credentials: false
+      - run: |
+          cd portfolio/tests
+          npm install --ignore-scripts --no-save sharp@0.33.5 onnxruntime-node@1.20.1
+          curl -fLsS --retry 2 "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx" -o model.onnx
+          node infer.mjs
