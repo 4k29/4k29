@@ -98,8 +98,9 @@ for (const surface of [mobile,large]) {
     if (!start) return
     const dx = event.clientX - start[0], dy = event.clientY - start[1]
     start = null
-    if (Math.abs(dx) < Math.max(36,Math.abs(dy)*1.5)) return
-    render(index + (dx < 0 ? 1 : -1))
+    const exploring=(surface===mobile?mobile:dialog).querySelector('canvas.cloud') && !matchMedia('(prefers-reduced-motion:reduce)').matches
+    if (Math.abs(dx) < Math.max(exploring ? 10 : 36,Math.abs(dy)*1.5)) return
+    if (!exploring) render(index + (dx < 0 ? 1 : -1))
     const cancel = e => {e.stopPropagation();e.preventDefault()}
     surface.addEventListener('click',cancel,{capture:true,once:true})
     setTimeout(()=>surface.removeEventListener('click',cancel,true),350)

@@ -23,7 +23,10 @@ export async function createDepth(toggle) {
         uv = vec2((gl_VertexID<<1)&2,gl_VertexID&2);
         gl_Position = vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);
       } else {
-        uv = (vec2(gl_VertexID%256,gl_VertexID/256)+.5)/256.;
+        // Stable jitter avoids grid interference when the cloud is scaled.
+        vec2 cell = vec2(gl_VertexID%256,gl_VertexID/256);
+        vec2 jitter = fract(sin(vec2(dot(cell,vec2(12.98,78.23)),dot(cell,vec2(39.5,11.7))))*43758.55);
+        uv = (cell+jitter)/256.;
         float d = texture(relief,uv).r;
         vec2 p = (uv-.5)*vec2(2.,-2.);
         vec2 angle = vec2(.39,-.19)+view*vec2(.85,-.68);
@@ -109,10 +112,11 @@ export async function createDepth(toggle) {
   reduce.onchange=()=>move(0,0)
   toggle.onclick=()=>{
     points=!points
+    canvas.classList.toggle("cloud",points)
     toggle.setAttribute('aria-pressed',points)
     move(0,0)
   }
-  canvas.onwebglcontextlost=()=>{run++;canvas.remove();toggle.hidden=true}
+  canvas.addEventListener('webglcontextlost',()=>{run++;canvas.remove();toggle.hidden=true})
   async function read(url){
     const img=new Image()
     img.crossOrigin='anonymous'

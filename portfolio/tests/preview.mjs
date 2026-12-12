@@ -34,7 +34,13 @@ for(const width of [1440,390,820,320,1024]) {
   await page.locator('.frame').nth(1).click()
   assert.equal(await page.locator('.frame[aria-current]').innerText(),'02')
   await page.waitForSelector('canvas')
-  if(width===1440)await shot(page,'bridge')
+  if(width===1440){
+    await page.waitForTimeout(800)
+    await page.locator('.depth').click()
+    await page.waitForTimeout(1600)
+    await shot(page,'bridge')
+    await page.locator('.depth').click()
+  }
   await page.keyboard.press('ArrowRight')
   assert.equal(await page.locator('.frame[aria-current]').innerText(),'03')
   await page.waitForTimeout(950)
@@ -50,6 +56,10 @@ for(const width of [1440,390,820,320,1024]) {
   await page.locator('nav a').nth(1).click()
   await page.waitForTimeout(950)
   await page.locator('.note img').first().evaluate(i=>i.decode())
+  if(width===1440) {
+    await page.locator('.note').nth(3).hover()
+    await page.waitForTimeout(500)
+  }
   await shot(page,'writing'+width)
   await bounds()
   assert.equal(await page.locator('.note:visible').count(),9)
