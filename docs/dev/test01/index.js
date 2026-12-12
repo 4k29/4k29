@@ -8,7 +8,22 @@ const large = dialog.querySelector('img')
 const small = matchMedia('(max-width:740px)')
 const caption = gallery.querySelector('.controls p')
 let index = frames.findIndex(frame => frame.hasAttribute('aria-current'))
-let returnTo
+let returnTo, surface
+function updateSurface(){
+  const photo=dialog.open ? large : small.matches ? screen : frames[index].querySelector('img')
+  surface?.(index,frames[index].href,photo)
+}
+import('./depth.js').then(m=>m.createDepth(gallery.querySelector('.depth'))).then(fn=>{
+  surface=fn
+  updateSurface()
+}).catch(()=>{ /* The static gallery also works without WebGL. */ })
+document.querySelectorAll('.note').forEach((a,i)=>a.style.setProperty('--tilt', [5,-6,3,-4,6,-3,4,-6,3][i]+'deg'))
+const dice=gallery.querySelector('.dice')
+let rolls=0
+dice.onclick=()=>{
+  dice.firstElementChild.style.transform='rotate('+ ++rolls*270+'deg)'
+  render(index+1+Math.floor(Math.random()*(frames.length-1)))
+}
 
 function render(next) {
   frames[index].removeAttribute('aria-current')
@@ -23,12 +38,19 @@ function render(next) {
     screen.classList.toggle('portrait', image.naturalHeight > image.naturalWidth)
     mobile.setAttribute('aria-label', image.alt + 'を拡大')
   }
-  caption.textContent = frame.dataset.caption
+  caption.textContent = image.alt
+  frames.forEach((f,i)=>{
+    const offset=i-index
+    f.style.setProperty('--i',i)
+    f.style.setProperty('--angle', Math.sign(offset)*22+'deg')
+    f.style.setProperty('--lift', Math.min(5,Math.abs(offset))*-1.4+'%')
+  })
   if (dialog.open) {
     large.src = frame.href
     large.alt = image.alt
     dialog.querySelector('p').textContent = (index + 1) + ' / ' + frames.length + '　' + image.alt
   }
+  updateSurface()
 }
 
 function expand(event) {
@@ -38,6 +60,7 @@ function expand(event) {
 }
 dialog.querySelector('.close').onclick = () => dialog.close()
 dialog.addEventListener('close', () => {
+  updateSurface()
   const focus = frames.includes(returnTo) || returnTo?.hidden ? frames[index] : returnTo
   focus?.focus({preventScroll:true})
 })
@@ -75,8 +98,9 @@ for (const surface of [mobile,large]) {
     if (!start) return
     const dx = event.clientX - start[0], dy = event.clientY - start[1]
     start = null
-    if (Math.abs(dx) < Math.max(36,Math.abs(dy)*1.5)) return
-    render(index + (dx < 0 ? 1 : -1))
+    const exploring=(surface===mobile?mobile:dialog).querySelector('canvas.cloud') && !matchMedia('(prefers-reduced-motion:reduce)').matches
+    if (Math.abs(dx) < Math.max(exploring ? 10 : 36,Math.abs(dy)*1.5)) return
+    if (!exploring) render(index + (dx < 0 ? 1 : -1))
     const cancel = e => {e.stopPropagation();e.preventDefault()}
     surface.addEventListener('click',cancel,{capture:true,once:true})
     setTimeout(()=>surface.removeEventListener('click',cancel,true),350)
