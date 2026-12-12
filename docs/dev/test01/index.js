@@ -1,108 +1,130 @@
-const root = document.documentElement
-const photos = document.querySelector('#photos')
-const scenes = [...photos.querySelectorAll('.scene')]
-const shots = [...photos.querySelectorAll('.shot')]
-const logo = photos.querySelector('h1')
-const counter = photos.querySelector('.readout')
-const down = photos.querySelector('.down')
-const header = document.querySelector('header')
-const writing = document.querySelector('#writing')
-const track = writing.querySelector('.topics')
-const notes = [...track.children]
-const reduced = matchMedia('(prefers-reduced-motion:reduce)')
-const tall = matchMedia('(max-aspect-ratio:4/5)')
-const clamp = n => Math.max(0, Math.min(1,n))
-const ramp = (value,start,end) => {
-  const t = clamp((value-start)/(end-start))
-  return t*t*(3-2*t)
+const reel=document.querySelector('.reel')
+const items=[...reel.children]
+const aside=document.querySelector('aside')
+const strip=document.querySelector('.strip')
+const sheet=document.querySelector('.sheet')
+const index=document.querySelector('#index')
+const compare=document.querySelector('.compare')
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+let active=0, pinned=-1, order=items.slice(), pending=false
+
+function jump(i,smooth=false){
+  const item=items[i]
+  if(i===pinned){unpin(i);return}
+  reel.scrollTo({top:item.offsetTop,behavior:smooth&&!reduced.matches?'smooth':'instant'})
+  if(!smooth) paint(true)
 }
-let unit, travel, start, distance, pending
-function measure(){
-  root.classList.toggle('film',!reduced.matches)
-  if(reduced.matches){
-    paint()
-    for(const node of [writing,track,logo,...scenes,...shots,...shots.map(a=>a.firstElementChild)]){
-      node.removeAttribute('style')
-      node.inert=false
-    }
-    return
-  }
-  unit = (photos.offsetHeight-photos.firstElementChild.offsetHeight)/4.5
-  start = writing.offsetTop
-  travel = Math.max(0,track.scrollWidth-writing.clientWidth+track.offsetLeft*2)
-  distance = Math.max(unit,travel*.75)
-  writing.style.height = (distance+writing.firstElementChild.offsetHeight)+'px'
-  paint()
-}
-function paint(){
+function paint(force=false){
   pending=false
-  const rect=writing.getBoundingClientRect()
-  const middle=header.offsetHeight/2
-  header.classList.toggle('paper',rect.top<=middle&&rect.bottom>middle)
-  if(reduced.matches) return
-  const t=scrollY/unit
-  const city=ramp(t,.15,1.06)
-  const dusk=ramp(t,1.36,2.29)
-  const night=ramp(t,2.57,3.64)
-  const current=Number(city>.5)+Number(dusk>.5)+Number(night>.5)
-  scenes.forEach((scene,i)=>{
-    scene.inert=i!==current
-    scene.style.visibility=([city<1,city>0&&dusk<1,dusk>0&&night<1,night>0][i])?'visible':'hidden'
+  const height=reel.clientHeight
+  if(!height)return
+  const position=reel.scrollTop/height
+  const slot=Math.max(0,Math.min(order.length-1,Math.round(position)))
+  const next=items.indexOf(order[slot])
+  if(next!==active||force){
+    active=next
+    for(const list of [strip,sheet]){
+      Array.from(list.children).forEach((button,i)=>{
+        if(i===active)button.setAttribute('aria-current','true')
+        else button.removeAttribute('aria-current')
+        button.classList.toggle('fixed',i===pinned)
+      })
+    }
+    const thumb=strip.children[active]
+    strip.scrollTo({left:thumb.offsetLeft+(thumb.offsetWidth-strip.clientWidth)/2,behavior:reduced.matches?'instant':'smooth'})
+  }
+  // The entering image moves more slowly than its crop. Native scroll owns all gestures.
+  order.forEach((item,i)=>{
+    const delta=position-i
+    const media=item.firstElementChild
+    if(reduced.matches||Math.abs(delta)>1){
+      if(media.style.transform)media.style.removeProperty('transform')
+      return
+    }
+    media.style.transform='translateY('+(delta*32)+'%) scale('+(1+Math.abs(delta)*.16)+')'
   })
-  // The wordmark leaves first. Two halves of the next view slide in from opposite sides.
-  const exit=ramp(t,0,.59)
-  logo.style.transform='translate(-50%,'+(-50-exit*125)+'%) scale('+(1+exit*.6)+')'
-  logo.style.opacity=1-exit
-  shots[0].firstElementChild.style.transform='scale('+(1+city*.22)+')'
-  for(let i=1;i<=2;i++){
-    const shift=(i===1?-1:1)*(1-city)*100
-    shots[i].style.transform=(tall.matches?'translateX(':'translateY(')+shift+'%)'
-  }
-  // Open a window across both images, then reveal fireworks in four beats.
-  const inset=50*(1-dusk)+'%'
-  scenes[2].style.clipPath=tall.matches?'inset('+inset+' 0)':'inset(0 '+inset+')'
-  scenes[2].style.transform='scale('+(1.18-.18*dusk)+')'
-  for(let i=0;i<4;i++){
-    const f=ramp(night,i*.10,.70+i*.10)
-    const close=ramp(t,3.76,4.5)
-    const shift=(1-f)*(i%2?100:-100)
-    shots[i+5].style.transform='translateY('+shift+'%)'
-    shots[i+5].firstElementChild.style.transform='scale('+(1.35-.35*f+.45*close)+')'
-  }
-  counter.firstElementChild.textContent='0'+(current+1)
-  counter.style.setProperty('--progress',.25+.75*clamp(t/4.5))
-  const next=['#city','#sky','#night','#writing'][current]
-  if(down.hash!==next) down.hash=next
-  const progress=clamp((scrollY-start)/distance)
-  track.style.transform='translateX('+(-travel*progress)+'px)'
-  writing.style.setProperty('--position',.12+.88*progress)
 }
-addEventListener('scroll',()=>{
-  if(!pending){pending=true;requestAnimationFrame(paint)}
+reel.addEventListener('scroll',()=>{
+  if(!pending){pending=true;requestAnimationFrame(()=>paint())}
 },{passive:true})
-addEventListener('resize',measure)
-addEventListener('pageshow',measure)
-reduced.addEventListener('change',measure)
-measure()
-document.fonts.ready.then(measure)
-
-// Tab and Shift+Tab must also bring offscreen stories into view.
-track.addEventListener('focusin',e=>{
-  if(reduced.matches||!e.target.matches(':focus-visible')||!travel)return
-  const item=e.target.closest('.note')
-  if(!item)return
-  writing.firstElementChild.scrollLeft=0
-  const center=item.offsetLeft+item.offsetWidth/2+track.offsetLeft-innerWidth/2
-  scrollTo(0,start+clamp(center/travel)*distance)
+function togglePin(i){
+  pinned=i
+  aside.hidden=i<0
+  aside.replaceChildren()
+  if(i>=0){
+    const copy=items[i].firstElementChild.cloneNode(true)
+    copy.removeAttribute('style')
+    aside.append(copy)
+  }
+  items.forEach((item,j)=>item.hidden=j===pinned)
+  order=items.filter(item=>!item.hidden)
+  compare.setAttribute('aria-pressed',i>=0)
+  const text=i<0?'並べる':'解除'
+  compare.querySelector('span').textContent=text
+  compare.title=text
+  compare.setAttribute('aria-label',text)
+}
+function unpin(i){
+  togglePin(-1)
+  jump(i)
+}
+compare.onclick=()=>{
+  if(pinned>=0){unpin(active);return}
+  const i=active
+  togglePin(i)
+  jump((i+1)%items.length)
+}
+items.forEach((item,i)=>{
+  const img=item.querySelector('img')
+  const title=item.querySelector('h2')?.textContent
+  for(const list of [strip,sheet]){
+    const button=document.createElement('button')
+    const thumb=new Image()
+    thumb.src=img.src
+    thumb.alt=''
+    thumb.fetchPriority='low'
+    button.append(thumb)
+    button.setAttribute('aria-label',(i+1)+' '+(title||img.alt))
+    if(title&&list===sheet){
+      const label=document.createElement('span')
+      label.textContent=title
+      button.append(label)
+    }
+    button.onclick=()=>{
+      if(index.open)index.close()
+      jump(i,Math.abs(i-active)===1)
+    }
+    list.append(button)
+  }
 })
-down.addEventListener('click',e=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey)return
+document.querySelector('.grid').onclick=()=>{
+  index.showModal()
+  sheet.children[active].focus()
+}
+document.querySelector('.identity').onclick=()=>document.querySelector('#about').showModal()
+document.querySelectorAll('dialog').forEach(dialog=>{
+  dialog.querySelector('.close').onclick=()=>dialog.close()
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+})
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return
+  if(e.key==='Escape'&&pinned>=0){unpin(active);return}
+  const slot=order.indexOf(items[active])
+  const moves={ArrowLeft:slot-1,ArrowRight:slot+1,ArrowUp:slot-1,ArrowDown:slot+1,Home:0,End:order.length-1}
+  if(!Object.hasOwn(moves,e.key))return
   e.preventDefault()
-  document.querySelector(down.hash).scrollIntoView({behavior:'smooth'})
+  const next=items.indexOf(order[Math.max(0,Math.min(order.length-1,moves[e.key]))])
+  if(strip.contains(e.target))strip.children[next].focus({preventScroll:true})
+  if(reel.contains(e.target)&&e.target!==reel)items[next].firstElementChild.focus({preventScroll:true})
+  jump(next,Math.abs(next-active)===1)
 })
+new ResizeObserver(()=>jump(active)).observe(reel)
+reduced.addEventListener('change',()=>paint(true))
+paint(true)
 
-const dialog=document.querySelector('dialog')
+const dialog=document.querySelector('#viewer')
 const image=dialog.querySelector('img')
+const shots=[...reel.querySelectorAll('.shot')]
 let selected=0
 function show(i){
   selected=(i+shots.length)%shots.length
@@ -110,13 +132,13 @@ function show(i){
   image.alt=shots[selected].firstElementChild.alt
   dialog.querySelector('p').textContent=(selected+1)+' / '+shots.length
 }
-shots.forEach((shot,i)=>shot.addEventListener('click',event=>{
-  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+document.querySelector('main').onclick=event=>{
+  const shot=event.target.closest('.shot')
+  if(!shot||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
   event.preventDefault()
-  show(i)
+  show(shots.findIndex(a=>a.href===shot.href))
   dialog.showModal()
-}))
-dialog.querySelector('.close').onclick=()=>dialog.close()
+}
 dialog.querySelectorAll('[data-step]').forEach(button=>{
   button.onclick=()=>show(selected+Number(button.dataset.step))
 })
