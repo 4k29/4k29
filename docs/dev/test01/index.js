@@ -1,125 +1,128 @@
-const gallery = document.querySelector('#photos')
-const strip = gallery.querySelector('.strip')
-const frames = [...strip.querySelectorAll('a')]
-const mobile = gallery.querySelector('.mobile-photo')
-const screen = mobile.querySelector('img')
-const dialog = document.querySelector('dialog')
-const large = dialog.querySelector('img')
-const small = matchMedia('(max-width:740px)')
-const caption = gallery.querySelector('.controls p')
-let index = frames.findIndex(frame => frame.hasAttribute('aria-current'))
-let returnTo, surface
-function updateSurface(){
-  const photo=dialog.open ? large : small.matches ? screen : frames[index].querySelector('img')
-  surface?.(index,frames[index].href,photo)
+const root = document.documentElement
+const photos = document.querySelector('#photos')
+const scenes = [...photos.querySelectorAll('.scene')]
+const shots = [...photos.querySelectorAll('.shot')]
+const logo = photos.querySelector('h1')
+const counter = photos.querySelector('.readout')
+const down = photos.querySelector('.down')
+const writing = document.querySelector('#writing')
+const track = writing.querySelector('.topics')
+const notes = [...track.children]
+const reduced = matchMedia('(prefers-reduced-motion:reduce)')
+const tall = matchMedia('(max-aspect-ratio:4/5)')
+const clamp = n => Math.max(0, Math.min(1,n))
+const ramp = (value,start,end) => {
+  const t = clamp((value-start)/(end-start))
+  return t*t*(3-2*t)
 }
-import('./depth.js').then(m=>m.createDepth(gallery.querySelector('.depth'))).then(fn=>{
-  surface=fn
-  updateSurface()
-}).catch(()=>{ /* The static gallery also works without WebGL. */ })
-document.querySelectorAll('.note').forEach((a,i)=>a.style.setProperty('--tilt', [5,-6,3,-4,6,-3,4,-6,3][i]+'deg'))
-const dice=gallery.querySelector('.dice')
-let rolls=0
-dice.onclick=()=>{
-  dice.firstElementChild.style.transform='rotate('+ ++rolls*270+'deg)'
-  render(index+1+Math.floor(Math.random()*(frames.length-1)))
-}
-
-function render(next) {
-  frames[index].removeAttribute('aria-current')
-  index = (next + frames.length) % frames.length
-  const frame = frames[index]
-  const image = frame.querySelector('img')
-  frame.setAttribute('aria-current','true')
-  mobile.hidden = !small.matches
-  if (small.matches) {
-    screen.src = frame.href
-    screen.alt = image.alt
-    screen.classList.toggle('portrait', image.naturalHeight > image.naturalWidth)
-    mobile.setAttribute('aria-label', image.alt + 'を拡大')
+let unit, travel, start, distance, pending
+function measure(){
+  root.classList.toggle('film',!reduced.matches)
+  if(reduced.matches){
+    for(const node of [writing,track,logo,...scenes,...shots,...shots.map(a=>a.firstElementChild)]){
+      node.removeAttribute('style')
+      node.inert=false
+    }
+    return
   }
-  caption.textContent = image.alt
-  frames.forEach((f,i)=>{
-    const offset=i-index
-    f.style.setProperty('--i',i)
-    f.style.setProperty('--angle', Math.sign(offset)*22+'deg')
-    f.style.setProperty('--lift', Math.min(5,Math.abs(offset))*-1.4+'%')
+  unit = (photos.offsetHeight-photos.firstElementChild.offsetHeight)/4.5
+  start = writing.offsetTop
+  travel = Math.max(0,track.scrollWidth-writing.clientWidth+track.offsetLeft*2)
+  distance = Math.max(unit,travel*.75)
+  writing.style.height = (distance+writing.firstElementChild.offsetHeight)+'px'
+  paint()
+}
+function paint(){
+  pending=false
+  if(reduced.matches) return
+  const t=scrollY/unit
+  const city=ramp(t,.15,1.06)
+  const dusk=ramp(t,1.36,2.29)
+  const night=ramp(t,2.57,3.64)
+  const current=Number(city>.5)+Number(dusk>.5)+Number(night>.5)
+  scenes.forEach((scene,i)=>{
+    scene.inert=i!==current
+    scene.style.visibility=([city<1,city>0&&dusk<1,dusk>0&&night<1,night>0][i])?'visible':'hidden'
   })
-  if (dialog.open) {
-    large.src = frame.href
-    large.alt = image.alt
-    dialog.querySelector('p').textContent = (index + 1) + ' / ' + frames.length + '　' + image.alt
+  // The wordmark leaves first. Two halves of the next view slide in from opposite sides.
+  const exit=ramp(t,0,.59)
+  logo.style.transform='translate(-50%,'+(-50-exit*125)+'%) scale('+(1+exit*.6)+')'
+  logo.style.opacity=1-exit
+  shots[0].firstElementChild.style.transform='scale('+(1+city*.22)+')'
+  for(let i=1;i<=2;i++){
+    const shift=(i===1?-1:1)*(1-city)*100
+    shots[i].style.transform=(tall.matches?'translateX(':'translateY(')+shift+'%)'
   }
-  updateSurface()
+  // Open a window across both images, then reveal fireworks in four beats.
+  const inset=50*(1-dusk)+'%'
+  scenes[2].style.clipPath=tall.matches?'inset('+inset+' 0)':'inset(0 '+inset+')'
+  scenes[2].style.transform='scale('+(1.18-.18*dusk)+')'
+  for(let i=0;i<4;i++){
+    const f=ramp(night,i*.10,.70+i*.10)
+    const close=ramp(t,3.76,4.5)
+    const shift=(1-f)*(i%2?100:-100)
+    shots[i+5].style.transform='translateY('+shift+'%)'
+    shots[i+5].firstElementChild.style.transform='scale('+(1.35-.35*f+.45*close)+')'
+  }
+  counter.firstElementChild.textContent='0'+(current+1)
+  counter.style.setProperty('--progress',.25+.75*clamp(t/4.5))
+  down.hash=['city','sky','night','writing'][current]
+  const progress=clamp((scrollY-start)/distance)
+  track.style.transform='translateX('+(-travel*progress)+'px)'
+  writing.style.setProperty('--position',.12+.88*progress)
 }
+addEventListener('scroll',()=>{
+  if(!pending&&!reduced.matches){pending=true;requestAnimationFrame(paint)}
+},{passive:true})
+addEventListener('resize',measure)
+addEventListener('pageshow',measure)
+reduced.addEventListener('change',measure)
+measure()
+document.fonts.ready.then(measure)
 
-function expand(event) {
-  returnTo = event.currentTarget
+// Tab and Shift+Tab must also bring offscreen stories into view.
+track.addEventListener('focusin',e=>{
+  if(reduced.matches||!e.target.matches(':focus-visible')||!travel)return
+  const item=e.target.closest('.note')
+  if(!item)return
+  writing.firstElementChild.scrollLeft=0
+  const center=item.offsetLeft+item.offsetWidth/2+track.offsetLeft-innerWidth/2
+  scrollTo(0,start+clamp(center/travel)*distance)
+})
+down.addEventListener('click',e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey)return
+  e.preventDefault()
+  document.querySelector(down.hash).scrollIntoView({behavior:'smooth'})
+})
+
+const dialog=document.querySelector('dialog')
+const image=dialog.querySelector('img')
+let selected=0
+function show(i){
+  selected=(i+shots.length)%shots.length
+  image.src=shots[selected].href
+  image.alt=shots[selected].firstElementChild.alt
+  dialog.querySelector('p').textContent=(selected+1)+' / '+shots.length
+}
+shots.forEach((shot,i)=>shot.addEventListener('click',event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  show(i)
   dialog.showModal()
-  render(index)
-}
-dialog.querySelector('.close').onclick = () => dialog.close()
-dialog.addEventListener('close', () => {
-  updateSurface()
-  const focus = frames.includes(returnTo) || returnTo?.hidden ? frames[index] : returnTo
-  focus?.focus({preventScroll:true})
+}))
+dialog.querySelector('.close').onclick=()=>dialog.close()
+dialog.querySelectorAll('[data-step]').forEach(button=>{
+  button.onclick=()=>show(selected+Number(button.dataset.step))
 })
-screen.onload = () => screen.classList.toggle('portrait',screen.naturalHeight > screen.naturalWidth)
-mobile.onclick = gallery.querySelector('.zoom').onclick = expand
-frames.forEach((frame,i) => {
-  frame.onclick = event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    if (i === index) expand(event)
-    else render(i)
-  }
+dialog.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')show(selected+1)
+  if(e.key==='ArrowLeft')show(selected-1)
 })
-document.querySelectorAll('[data-step]').forEach(button => {
-  button.onclick = () => render(index + Number(button.dataset.step))
-})
-for (const region of [gallery,dialog]) {
-  region.addEventListener('keydown',event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return
-    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return
-    event.preventDefault()
-    const moves = {ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:frames.length-1}
-    render(moves[event.key])
-    if (strip.contains(event.target)) frames[index].focus({preventScroll:true})
-  })
+let origin
+image.ondragstart=()=>false
+image.onpointerdown=e=>{origin=e.clientX}
+image.onpointercancel=()=>{origin=null}
+image.onpointerup=e=>{
+  if(origin!=null&&Math.abs(e.clientX-origin)>44)show(selected+(origin>e.clientX?1:-1))
+  origin=null
 }
-for (const surface of [mobile,large]) {
-  let start
-  surface.addEventListener('dragstart',event=>event.preventDefault())
-  surface.addEventListener('pointerdown',event => {
-    start = event.isPrimary ? [event.clientX,event.clientY] : null
-  })
-  surface.addEventListener('pointercancel',()=> { start = null })
-  surface.addEventListener('pointerup',event => {
-    if (!start) return
-    const dx = event.clientX - start[0], dy = event.clientY - start[1]
-    start = null
-    const exploring=(surface===mobile?mobile:dialog).querySelector('canvas.cloud') && !matchMedia('(prefers-reduced-motion:reduce)').matches
-    if (Math.abs(dx) < Math.max(exploring ? 10 : 36,Math.abs(dy)*1.5)) return
-    if (!exploring) render(index + (dx < 0 ? 1 : -1))
-    const cancel = e => {e.stopPropagation();e.preventDefault()}
-    surface.addEventListener('click',cancel,{capture:true,once:true})
-    setTimeout(()=>surface.removeEventListener('click',cancel,true),350)
-  })
-}
-// Keep each open frame close to the original photograph's aspect ratio.
-function fitFrames() {
-  if (small.matches) return
-  const available = strip.clientWidth - parseFloat(getComputedStyle(strip).columnGap) * (frames.length - 1)
-  const photos = frames.map(frame => frame.querySelector('img'))
-  const height = photos[0].clientHeight
-  photos.forEach((image,i) => {
-    if (!image.naturalWidth) return
-    const width = Math.min(available * .6, height * image.naturalWidth / image.naturalHeight)
-    frames[i].style.setProperty('--weight', (frames.length-1)*width/(available-width))
-  })
-}
-new ResizeObserver(fitFrames).observe(strip)
-strip.addEventListener('load',fitFrames,true)
-small.addEventListener('change', () => render(index))
-gallery.querySelector('.controls').hidden = false
-render(index)
