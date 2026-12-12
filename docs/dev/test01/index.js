@@ -66,6 +66,7 @@ for (const region of [gallery,dialog]) {
 }
 for (const surface of [mobile,large]) {
   let start
+  surface.addEventListener('dragstart',event=>event.preventDefault())
   surface.addEventListener('pointerdown',event => {
     start = event.isPrimary ? [event.clientX,event.clientY] : null
   })
