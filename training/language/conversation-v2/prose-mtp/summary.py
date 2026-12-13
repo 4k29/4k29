@@ -65,7 +65,7 @@ def stats(arm,k,review):
         original=set(read(parent/'RESULTS.json')['points']['5476']['regression']['caption']['natural_caption'])
         out.update(caption=len(good),overlaps=[len(good&s) for s in [old17,old21,original]],
                    lost=sorted(original-good),new=sorted(good-original),success=sorted(good))
-        for tag in 'strkn':
+        for tag in 'str':
             out['tag_'+tag]=sum(tag in tags(v) for v in dev)
     return out
 
