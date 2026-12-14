@@ -1,0 +1,41 @@
+name: Sequence UL
+on:
+  pull_request:
+    paths:
+      - 'training/language/conversation-v2/prose-sequence-ul/**'
+      - '.github/workflows/prose-sequence-ul.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /training/language/model.py
+            /training/dialogue/tokenizer.py
+            /training/language/round10/word_bpe.py
+            /training/language/conversation-v2/*.py
+            /training/language/conversation-v2/data/tokenizer.json
+            /training/language/conversation-v2/prose-tokenizer/*.py
+            /training/language/conversation-v2/prose-depth/train.py
+            /training/language/conversation-v2/prose-long-budget/*
+            /training/language/conversation-v2/prose-mtp/DEV.json
+            /training/language/conversation-v2/prose-mtp/A-5476.json.gz
+            /training/language/conversation-v2/prose-mtp/samples/
+            /training/language/conversation-v2/prose-context-fit/CROSSED.json
+            !**/artifacts/*/*.bin
+            /training/language/conversation-v2/prose-sequence-ul/
+            /training/language/conversation-v2/prose-sequence-ul/artifacts/*/checkpoint.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install torch numpy --index-url https://download.pytorch.org/whl/cpu
+      - working-directory: training/language/conversation-v2/prose-sequence-ul
+        run: |
+          python -B verify.py
+          python -B verify_outputs.py
