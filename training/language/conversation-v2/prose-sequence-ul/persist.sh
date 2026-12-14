@@ -5,7 +5,7 @@ for arm in A B; do
       if grep -q Traceback train.log; then exit 1; fi
       sleep 5
     done
-    git add "artifacts/$arm-$k" "$arm-ledger.json"
+    git add --sparse "artifacts/$arm-$k" "$arm-ledger.json"
     git commit -m "Archive $arm continuation at update $k"
   done
 done
