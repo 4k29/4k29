@@ -1,0 +1,53 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>日本語の続きを読む</title>
+<style>
+body{margin:auto;padding:20px;max-width:920px;background:#f3f5f6;color:#182e3a;font:16px/1.65 system-ui}
+header,footer,.line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:22px}section,details{padding:16px 20px;background:white;border-radius:12px;margin:10px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.7 system-ui;margin:6px 0;min-height:1em}
+#continuation{border-left:4px solid #0a7468;padding:6px 12px;background:#effaf7;max-height:260px;overflow:auto}
+small,summary{color:#425b69}button,select,input,textarea{font:inherit;padding:6px;border:1px solid #aabdc4;border-radius:6px;background:white}
+button,summary{cursor:pointer}button{padding:7px 13px}button.primary{background:#065d54;color:white}textarea{box-sizing:border-box;width:100%}
+#fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:9px}label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+progress{width:100%;accent-color:#087969}#notice{color:#8d3805}footer{position:sticky;bottom:0;background:#f3f5f6;padding:8px 0}
+</style>
+<header><h1>日本語の続きを読む　<small id="phase"></small></h1><label>匿名ID <input id="rid" size="7" maxlength="4" placeholder="R001"></label></header>
+<small>氏名や連絡先は入力しないでください。ほかの評価者と相談せずに採点し、終了前にJSONを保存してください。自動送信・自動保存はありません。</small>
+<details open><summary>採点の手引き</summary>
+入力は点数に含めません。続きの全文を読み、異なる自然な展開も認めます。句点、長さ、漢字の多さ、反復の少なさだけで加点しません。<br>
+<b>4</b> 意味のつながる自然な二文以上　<b>3</b> 入力と整合し新情報を含む完全な一文<br>
+<b>2</b> 関連する意味のある新情報があるが不完全　<b>1</b> 関連する断片のみで文が成立しない<br>
+<b>0</b> 意味不明、空白、有害反復、内容のない終了など　<b>判断不能</b> 情報が足りず判定できない場合<br>
+途中まで良い文でも後段が崩れたら全文として採点し、成立した部分は別欄に記録します。不正UTF-8は「�」で表示します。空白・改行はそのまま表示し、空欄も出力の一種です。
+</details>
+<progress id="bar"></progress>
+<div class="line"><select id="index" aria-label="項目"></select><span id="count"></span><span id="notice" role="status"></span></div>
+<section><small>入力</small><pre id="promptText"></pre><small>続きの全文</small><pre id="continuation"></pre>
+<details><summary>空白・改行などを確認</summary><pre id="visible"></pre><small>␣ は半角空白、↵ は改行、⇥ はタブ</small></details></section>
+<section><div id="fields"></div><p>任意の判定理由</p><textarea id="note" maxlength="500" rows="2"></textarea></section>
+<footer><button id="prev">前へ</button><button id="next" class="primary">次へ</button><button id="todo">未完へ</button><button id="save">JSON保存</button><button id="load">JSON再開</button><input type="file" hidden id="file" accept=".json"></footer>
+<script>
+const data={"code": "calibration", "name": "校正", "sha": "5cd2d08d7a4d7e554dfb3fc2969bbc386353557bced6c52eca058c248a864cb0", "rows": [{"id": "d742446ed0de", "prompt": "トゥルクで使えるWiFiは、SparkNet以外にもたくさんあります。", "text": "ほとんどのカフェやバーでは、無料のワイヤレス接続でインターネットを使えます。"}, {"id": "d98617905b29", "prompt": "機関車は、動力集中方式の客車や貨車を推進・牽引して走行するための動力車である。", "text": "機関車自体には動力装置とそれを運転するための運転台のみ"}, {"id": "3884bfea06a8", "prompt": "ノルウェーの全体的な印象は、広大で非常に険しい風景を持つ国です。", "text": "大西洋に沿った大きなフィヨルドで有名ですが、内陸部には大きな谷、広い森、フィヨルドのような湖もあります。"}, {"id": "4e4b192071ad", "prompt": "壁にカーペットを貼りたい場合は、地元のカーペット専門店に相談するのが賢明でしょう。", "text": "その方法は少々難しく、間違った方法で施工すると、見苦しいたるみが生じたり、カーペットを傷めてしまったりする恐れがあります。"}, {"id": "45be01655874", "prompt": "魚道内を自然流下で流す形式には大別してプール式、ストリーム式がある。", "text": "\n\n\n\n\n\n\n\n\n1999年には、19年には、199年によって19年によって19年によって19月によって19月による。\n19月には、19月による19日には、19月によって19日によって10月による"}, {"id": "1ed19778decb", "prompt": "サメ(とくにシュモクザメ)などの生物は電場の変化を知覚し反応する。", "text": "これを電気受容感覚と呼ぶ。捕食や防御のために自ら電気を発生させる生物もあり、それを生物発電と呼ぶ。"}, {"id": "094a6f3ed098", "prompt": "有糸分裂による体細胞の分裂は、S期の遺伝物質の複製に続いて行われる。", "text": "そのため、各染色体はセントロメアで連結された"}, {"id": "a96866e792a3", "prompt": "あなたの体は地元の環境の水に慣れています。", "text": "水質の高い地域から水質の悪い地域に旅行すると、病気にかかる可能性があります。"}, {"id": "fee723ac607b", "prompt": "魚道内を自然流下で流す形式には大別してプール式、ストリーム式がある。", "text": "\n前者は魚道内を多数の比較的大規模な隔壁で仕切って"}, {"id": "b9dcf3e4d7c3", "prompt": "江戸時代に貨幣の鋳造を担ったのは、金貨は金座、銀貨は銀座、銭貨は銭座であった。", "text": "\n金座は"}, {"id": "eb8b57119c6a", "prompt": "ばねの復元力を生み出す材料には様々なものがある。", "text": "\n原理的には、弾性を持つ材料全てがばねの材料となりえる。\n金属と非金属にばね材料を分けると、金属ばねが特殊な場合を除いて一般的に用いられている。"}, {"id": "d097694506e1", "prompt": "HTML (HyperText Markup Language) \nHTMLはWebページの構造を記述するためのマークアップ言語です。", "text": "プロシージャルプログラミングと汎用関数によるオブジェクト指向プログラミングをサポートしています。"}, {"id": "8a3ffb1951d0", "prompt": "ばねの復元力を生み出す材料には様々なものがある。", "text": "\n\n1999年には、190年には、190年には、19月によって10年によって100年によって100年によって1000年による。\n19月100年には、100年による10月には、100000000年による10000000"}, {"id": "d4ebf5b2809d", "prompt": "受粉をして花に変化がおきるのは、柱頭（ちゅうとう）に花粉がついた場合だけです。", "text": "葉樹麓に分ける過令さむイン まと花のかった解消費にの波で拠っぱいない可能性質の有切れまりの研究が可能素であるものがれる飲みられるld 飼跡（う）を更に"}, {"id": "78eb7f22f90c", "prompt": "Rは、逐次解釈言語であり、コマンドラインインタープリターを介してアクセスできます。", "text": "R内位所を次に企業学校の数のデーカルタンポンへとのかなかった個体表を受ける可能解析に共用する物による際（様細）。第テレビ画法了4のRN-0-(porvsan3酸児眠輝"}, {"id": "a27e9b90a9bd", "prompt": "浅い海に暮らす魚が群れを作るために集合する際には、視覚に加えて反射光が利用されている。", "text": "これを電気受容感覚と呼ぶ。"}]}, $=id=>document.getElementById(id), rows=data.rows;
+const fields={score:"全文の評価",partial:"成立した部分",fit:"前文との整合",subject:"主述の対応",grammar:"文法的自然さ",news:"新情報",consistent:"情報の一貫性",complete:"自然な完結",repeat:"有害反復あり",coinage:"不自然な造語あり",invalid:"不正UTF-8あり"};
+let answers={},pos=0,dirty=false;
+$('phase').textContent=data.name;
+for(const [i,r] of rows.entries())$('index').add(new Option((i+1)+' / '+rows.length+'　'+r.id,i));
+for(const [k,label] of Object.entries(fields)){
+ let l=document.createElement('label'),s=document.createElement('select');s.id=k;l.textContent=label;
+ let opts=k==='score'?['0','1','2','3','4']:k==='partial'?['なし','一文','二文以上']:['いいえ','はい'];
+ s.add(new Option('未入力',''));opts.forEach((o,i)=>s.add(new Option(o,i)));s.add(new Option('判断不能','?'));l.append(s);$('fields').append(l);
+ s.onchange=record;
+}
+function done(r){return Object.keys(fields).every(k=>!!answers[r.id]?.[k])}
+function update(){let n=rows.filter(done).length;$('bar').max=rows.length;$('bar').value=n;$('count').textContent=n+' 件完了 ／ '+rows.length+' 件'}
+function record(){dirty=true;let a={note:$('note').value};for(let k in fields)a[k]=$(k).value;answers[rows[pos].id]=a;update()}
+function show(i){pos=Math.max(0,Math.min(i,rows.length-1));let r=rows[pos],a=answers[r.id]||{};$('index').value=pos;$('promptText').textContent=r.prompt;$('continuation').textContent=r.text;$('continuation').scrollTop=0;$('visible').textContent=r.text.replaceAll(' ','␣').replaceAll('\n','↵\n').replaceAll('\t','⇥');for(let k of [...Object.keys(fields),'note'])$(k).value=a[k]??'';update()}
+$('note').oninput=record;$('index').onchange=e=>show(+e.target.value);$('prev').onclick=()=>show(pos-1);$('next').onclick=()=>show(pos+1);
+$('todo').onclick=()=>{let j=rows.findIndex(r=>!done(r));if(j>=0)show(j);else $('notice').textContent='全件入力済み'};
+$('save').onclick=()=>{let id=$('rid').value;if(!/^R[0-9]{3}$/.test(id)){alert('Rと数字3桁の匿名IDを指定してください');return}
+let a=document.createElement('a');a.download=data.code+'-'+id+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({panel:data.sha,id,answers})],{type:'application/json'}));a.click();dirty=false;$('notice').textContent='保存先を確認してください'};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(d.panel!==data.sha||!/^R[0-9]{3}$/.test(d.id)||!d.answers||Object.keys(d.answers).some(k=>!rows.some(r=>r.id===k)))throw Error();if(dirty&&!confirm('現在の入力を置き換えますか'))return;answers=d.answers;$('rid').value=d.id;dirty=false;show(0);$('todo').click()}catch{alert('この資料に対応したJSONを選んでください')}};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};show(0);
+</script></html>
